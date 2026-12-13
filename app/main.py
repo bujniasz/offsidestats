@@ -16,6 +16,25 @@ class Team(BaseModel):
     country: str | None
 
 
+class Player(BaseModel):
+    id: int
+    name: str
+    position: str | None
+    team_id: int
+
+
+class Scorer(BaseModel):
+    season: int
+    position: int
+    player_id: int
+    player_name: str
+    team_id: int | None
+    team_name: str | None
+    goals: int
+    assists: int | None
+    played_matches: int | None
+
+
 class Match(BaseModel):
     id: int
     date: dt.date | None
@@ -32,20 +51,20 @@ class MatchDetail(Match):
     away_team_name: str | None
 
 
-@application.get("/players/top")
-def get_top_players(limit: int = 5):
-    conn = get_connection()
-    cur = conn.cursor()
-    cur.execute("SELECT id, name, position, team_id FROM players ORDER BY id LIMIT %s", (limit,))
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
+class Standing(BaseModel):
+    season: int
+    position: int
+    team_id: int
+    team_name: str
+    played: int
+    won: int
+    drawn: int
+    lost: int
+    goals_for: int
+    goals_against: int
+    goal_difference: int
+    points: int
 
-    players = [
-        {"id": row[0], "name": row[1], "position": row[2], "team_id": row[3]}
-        for row in rows
-    ]
-    return players
 
 def read_matches(match_date=None, team_id=None, *, today_only=False):
     with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -88,6 +107,41 @@ def get_teams():
         return cur.fetchall()
 
 
+@application.get("/standings", response_model=list[Standing])
+def get_standings():
+    with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(
+            """
+            SELECT s.season, s.position, s.team_id, t.name AS team_name,
+                   s.played, s.won, s.drawn, s.lost, s.goals_for, s.goals_against,
+                   s.goal_difference, s.points
+            FROM standings AS s
+            JOIN teams AS t ON t.id = s.team_id
+            WHERE s.season = (SELECT MAX(season) FROM standings)
+            ORDER BY s.position, s.team_id
+            """
+        )
+        return cur.fetchall()
+
+
+@application.get("/scorers", response_model=list[Scorer])
+def get_scorers(limit: int = Query(10, ge=1, le=10)):
+    with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(
+            """
+            SELECT s.season, s.position, s.player_id, p.name AS player_name,
+                   s.team_id, s.team_name, s.goals, s.assists, s.played_matches
+            FROM scorers AS s
+            JOIN players AS p ON p.id = s.player_id
+            WHERE s.season = (SELECT MAX(season) FROM standings)
+            ORDER BY s.position
+            LIMIT %s
+            """,
+            (limit,),
+        )
+        return cur.fetchall()
+
+
 @application.get("/teams/{team_id}", response_model=Team)
 def get_team_by_id(team_id: int):
     conn = get_connection()
@@ -105,3 +159,23 @@ def get_team_by_id(team_id: int):
         "name": row[1],
         "country": row[2],
     }
+
+
+@application.get("/teams/{team_id}/players", response_model=list[Player])
+def get_team_players(team_id: int):
+    with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(
+            """
+            SELECT player.id, player.name, player.position, team.id AS team_id
+            FROM teams AS team
+            LEFT JOIN players AS player ON player.team_id = team.id
+            WHERE team.id = %s
+            ORDER BY player.name, player.id
+            """,
+            (team_id,),
+        )
+        rows = cur.fetchall()
+
+    if not rows:
+        raise HTTPException(status_code=404, detail="Team not found")
+    return [row for row in rows if row["id"] is not None]

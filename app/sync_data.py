@@ -16,7 +16,7 @@ from app.db import get_connection
 COMPETITION_URL = "https://api.football-data.org/v4/competitions/PL"
 
 
-def fetch_collection(resource, filters, token):
+def fetch_payload(resource, filters, token):
     url = f"{COMPETITION_URL}/{resource}"
     if filters:
         url = f"{url}?{urlencode(filters)}"
@@ -33,7 +33,20 @@ def fetch_collection(resource, filters, token):
 
     if not isinstance(payload, dict) or not isinstance(payload.get(resource), list):
         raise ValueError(f"Football-Data.org response did not contain a {resource} list")
-    return payload[resource]
+    return payload
+
+
+def fetch_collection(resource, filters, token):
+    return fetch_payload(resource, filters, token)[resource]
+
+
+def fetch_standings(token):
+    payload = fetch_payload("standings", {}, token)
+    table = next((entry["table"] for entry in payload["standings"] if entry["type"] == "TOTAL"), None)
+    if not isinstance(table, list) or not table:
+        raise ValueError("Football-Data.org response did not contain the overall standings")
+    season = date.fromisoformat(payload["season"]["startDate"]).year
+    return season, table
 
 
 def save_teams(cursor, teams):
@@ -103,8 +116,123 @@ def save_matches(cursor, matches, team_ids):
     )
 
 
+def save_standings(cursor, season, standings, team_ids, synced_at):
+    provider_ids = {row["team"]["id"] for row in standings}
+    if provider_ids != team_ids.keys() or len(standings) != len(team_ids):
+        raise ValueError("Premier League standings do not match the season's team list")
+
+    rows = [
+        (
+            season,
+            team_ids[row["team"]["id"]],
+            row["position"],
+            row["playedGames"],
+            row["won"],
+            row["draw"],
+            row["lost"],
+            row["goalsFor"],
+            row["goalsAgainst"],
+            row["goalDifference"],
+            row["points"],
+            synced_at,
+        )
+        for row in standings
+    ]
+    execute_values(
+        cursor,
+        """
+        INSERT INTO standings (
+            season, team_id, position, played, won, drawn, lost,
+            goals_for, goals_against, goal_difference, points, synced_at
+        ) VALUES %s
+        ON CONFLICT (season, team_id) DO UPDATE SET
+            position = EXCLUDED.position,
+            played = EXCLUDED.played,
+            won = EXCLUDED.won,
+            drawn = EXCLUDED.drawn,
+            lost = EXCLUDED.lost,
+            goals_for = EXCLUDED.goals_for,
+            goals_against = EXCLUDED.goals_against,
+            goal_difference = EXCLUDED.goal_difference,
+            points = EXCLUDED.points,
+            synced_at = EXCLUDED.synced_at
+        WHERE EXCLUDED.synced_at >= standings.synced_at
+        """,
+        rows,
+    )
+
+
+def save_players(cursor, teams, scorers, team_ids):
+    players = {}
+    for team in teams:
+        team_id = team_ids[team["id"]]
+        squad = team.get("squad")
+        if not isinstance(squad, list) or not squad:
+            raise ValueError(f"Football-Data.org response did not contain a squad for {team['name']}")
+        for player in squad:
+            player_id = player["id"]
+            if player_id in players:
+                raise ValueError(f"Football-Data.org returned player {player_id} more than once in the squads")
+            players[player_id] = (player_id, player["name"], player.get("position"), team_id)
+
+    # A scorer can still be ranked after leaving the current Premier League squads.
+    for scorer in scorers:
+        player = scorer["player"]
+        player_id = player["id"]
+        players.setdefault(player_id, (player_id, player["name"], player.get("position"), None))
+
+    rows = execute_values(
+        cursor,
+        """
+        INSERT INTO players (football_data_id, name, position, team_id) VALUES %s
+        ON CONFLICT (football_data_id) DO UPDATE SET
+            name = EXCLUDED.name,
+            position = EXCLUDED.position,
+            team_id = EXCLUDED.team_id
+        RETURNING football_data_id, id
+        """,
+        [players[player_id] for player_id in sorted(players)],
+        fetch=True,
+    )
+    cursor.execute(
+        """
+        UPDATE players SET team_id = NULL
+        WHERE football_data_id IS NOT NULL AND team_id IS NOT NULL
+          AND NOT (football_data_id = ANY(%s))
+        """,
+        (list(players),),
+    )
+    return dict(rows)
+
+
+def save_scorers(cursor, season, scorers, player_ids, team_ids):
+    rows = []
+    for position, scorer in enumerate(scorers, start=1):
+        team = scorer.get("team") or {}
+        rows.append((
+            season,
+            player_ids[scorer["player"]["id"]],
+            team_ids.get(team.get("id")),
+            team.get("name"),
+            position,
+            scorer["goals"],
+            scorer.get("assists"),
+            scorer.get("playedMatches"),
+        ))
+
+    cursor.execute("DELETE FROM scorers WHERE season = %s", (season,))
+    execute_values(
+        cursor,
+        """
+        INSERT INTO scorers (season, player_id, team_id, team_name, position, goals, assists, played_matches)
+        VALUES %s
+        """,
+        rows,
+    )
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Sync Premier League teams and matches to PostgreSQL.")
+    parser = argparse.ArgumentParser(description="Sync Premier League matches, standings, squads and scorers to PostgreSQL.")
     parser.add_argument("--season", type=int, help="Season start year (defaults to the current season)")
     parser.add_argument("--date-from", type=date.fromisoformat, help="First match date in UTC (inclusive)")
     parser.add_argument("--date-to", type=date.fromisoformat, help="Last match date in UTC (exclusive)")
@@ -127,14 +255,31 @@ def main():
     try:
         teams = fetch_collection("teams", season_filter, token)
         matches = fetch_collection("matches", match_filters, token)
+        tables_requested_at = datetime.now(timezone.utc)
+        standings_data = fetch_standings(token) if not match_filters else None
+        if standings_data is not None:
+            season, standings = standings_data
+            scorer_payload = fetch_payload("scorers", {"limit": 10}, token)
+            if date.fromisoformat(scorer_payload["season"]["startDate"]).year != season:
+                raise ValueError("Football-Data.org returned standings and scorers for different seasons")
+            scorers = scorer_payload["scorers"]
         with closing(get_connection()) as connection:
             with connection, connection.cursor() as cursor:
                 team_ids = save_teams(cursor, teams)
                 save_matches(cursor, matches, team_ids)
+                if standings_data is not None:
+                    cursor.execute("SELECT season, synced_at FROM standings ORDER BY season DESC, synced_at DESC LIMIT 1")
+                    latest = cursor.fetchone()
+                    if latest is None or latest <= (season, tables_requested_at):
+                        save_standings(cursor, season, standings, team_ids, tables_requested_at)
+                        player_ids = save_players(cursor, teams, scorers, team_ids)
+                        save_scorers(cursor, season, scorers, player_ids, team_ids)
     except (RuntimeError, ValueError, KeyError, TypeError, psycopg2.Error) as error:
         parser.exit(1, f"Sync failed: {error}\n")
 
     print(f"Premier League sync complete ({len(teams)} teams, {len(matches)} matches received).")
+    if standings_data is not None:
+        print(f"Premier League season {season}: {len(standings)} standings rows and {len(scorers)} scorers received.")
 
 
 if __name__ == "__main__":
