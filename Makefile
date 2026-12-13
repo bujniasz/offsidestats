@@ -1,37 +1,37 @@
+DEV_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.dev.yml
+PROD_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.prod.yml
+
 # === DEVELOPMENT ===
 dev:
-	docker compose -f docker/compose/docker-compose.dev.yml up
+	$(DEV_COMPOSE) up
 
 dev-build:
-	docker compose -f docker/compose/docker-compose.dev.yml up --build
+	$(DEV_COMPOSE) up --build
 
 dev-stop:
-	docker compose -f docker/compose/docker-compose.dev.yml down
+	$(DEV_COMPOSE) down
 
 dev-app-shell:
-	docker compose -f docker/compose/docker-compose.dev.yml run --rm --service-ports app bash
+	$(DEV_COMPOSE) run --rm --service-ports app bash
 
 dev-db-shell: #use after make dev
-	docker exec -it offsidestats-db-dev psql -U offside_user -d offside_db
+	$(DEV_COMPOSE) exec db sh -c 'exec psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-dev-migrate:
-	docker exec -it offsidestats-dev python app/migrate_data.py
+sync:
+	$(DEV_COMPOSE) exec -T app python -m app.sync_data
 
 # === PRODUCTION ===
 prod:
-	docker compose -f docker/compose/docker-compose.prod.yml up -d
+	$(PROD_COMPOSE) up -d
 
 prod-build:
-	docker compose -f docker/compose/docker-compose.prod.yml up --build -d
+	$(PROD_COMPOSE) up --build -d
 
 prod-stop:
-	docker compose -f docker/compose/docker-compose.prod.yml down
+	$(PROD_COMPOSE) down
 
 prod-db-shell: #use after make prod
-	docker exec -it offsidestats-db-prod psql -U offside_user -d offside_db
-
-prod-migrate:
-	docker exec -it offsidestats-prod python app/migrate_data.py
+	$(PROD_COMPOSE) exec db sh -c 'exec psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 # === CLEANUP ===
 clean:
