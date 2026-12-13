@@ -1,15 +1,15 @@
 # === DEVELOPMENT ===
 dev:
-	docker compose -p offsidestats -f docker/compose/docker-compose.dev.yml up
+	docker compose -f docker/compose/docker-compose.dev.yml up
 
 dev-build:
-	docker compose -p offsidestats -f docker/compose/docker-compose.dev.yml up --build
+	docker compose -f docker/compose/docker-compose.dev.yml up --build
 
 dev-stop:
-	docker compose -p offsidestats -f docker/compose/docker-compose.dev.yml down	
+	docker compose -f docker/compose/docker-compose.dev.yml down
 
 dev-app-shell:
-	docker compose -p offsidestats -f docker/compose/docker-compose.dev.yml run --rm --service-ports app bash
+	docker compose -f docker/compose/docker-compose.dev.yml run --rm --service-ports app bash
 
 dev-db-shell: #use after make dev
 	docker exec -it offsidestats-db-dev psql -U offside_user -d offside_db
@@ -19,13 +19,13 @@ dev-migrate:
 
 # === PRODUCTION ===
 prod:
-	docker compose -p offsidestats -f docker/compose/docker-compose.prod.yml up -d
+	docker compose -f docker/compose/docker-compose.prod.yml up -d
 
 prod-build:
-	docker compose -p offsidestats -f docker/compose/docker-compose.prod.yml up --build -d
+	docker compose -f docker/compose/docker-compose.prod.yml up --build -d
 
 prod-stop:
-	docker compose -p offsidestats -f docker/compose/docker-compose.prod.yml down
+	docker compose -f docker/compose/docker-compose.prod.yml down
 
 prod-db-shell: #use after make prod
 	docker exec -it offsidestats-db-prod psql -U offside_user -d offside_db

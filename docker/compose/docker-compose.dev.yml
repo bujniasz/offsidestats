@@ -1,4 +1,4 @@
-version: "3.9"
+name: offsidestats-dev
 
 services:
   app:
@@ -35,3 +35,4 @@ services:
 
 volumes:
   db_data:
+    name: offsidestats_dev_db_data

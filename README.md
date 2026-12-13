@@ -40,14 +40,32 @@ uvicorn app.main:application --reload
 ### Using Docker (recommended)
 
 #### Development
+
 ```bash
-docker-compose -f docker/compose/docker-compose.dev.yml up --build
+docker compose -f docker/compose/docker-compose.dev.yml up --build
+```
+
+Development runs as the `offsidestats-dev` Compose project. Docker creates the
+`offsidestats_dev_db_data` volume on first use and PostgreSQL initializes the
+schema. Once PostgreSQL is ready, run `make dev-migrate` to load sample data.
+
+If the older dev containers are still present, stop and remove them before the
+first start under the new project name. This keeps the old database volume.
+
+```bash
+docker stop offsidestats-dev offsidestats-db-dev
+docker rm offsidestats-dev offsidestats-db-dev
 ```
 
 #### Production
+
 ```bash
-docker-compose -f docker/compose/docker-compose.prod.yml up --build -d
+docker compose -f docker/compose/docker-compose.prod.yml up --build -d
 ```
+
+Production runs as the `offsidestats` Compose project and uses the existing
+external volume `offsidestats_db_data`. That volume must already contain an
+initialized PostgreSQL database with the application schema.
 
 ## Roadmap
 - Replace JSON data source with a PostgreSQL database
