@@ -1,4 +1,4 @@
-version: "3.9"
+name: offsidestats
 
 services:
   app:
@@ -14,17 +14,17 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 5432
-      DB_NAME: offside_db
-      DB_USER: offside_user
-      DB_PASSWORD: offside_pass
+      DB_NAME: ${DB_NAME:?Set DB_NAME in .env}
+      DB_USER: ${DB_USER:?Set DB_USER in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
   db:
     image: postgres:16
     container_name: offsidestats-db-prod
     restart: always
     environment:
-      POSTGRES_USER: offside_user
-      POSTGRES_PASSWORD: offside_pass
-      POSTGRES_DB: offside_db
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
     volumes:
       - db_data:/var/lib/postgresql/data
 
