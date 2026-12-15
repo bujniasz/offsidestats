@@ -1,45 +1,65 @@
+# Run Compose targets from the repository root with .env configured.
 DEV_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.prod.yml
 
+.PHONY: dev dev-build dev-stop dev-reset dev-backend-shell dev-db-shell sync \
+	prod prod-build prod-stop prod-db-shell clean
+
 # === DEVELOPMENT ===
+
+# Start dev in the background. Use this for a normal dev session.
 dev:
-	$(DEV_COMPOSE) up
+	$(DEV_COMPOSE) up -d
 
+# Rebuild the backend image and start dev in the background. Use after changing
+# the Dockerfile or dependencies.
 dev-build:
-	$(DEV_COMPOSE) up --build
+	$(DEV_COMPOSE) up --build -d
 
+# Remove dev containers and the project network. Use to stop dev and keep the database.
 dev-stop:
 	$(DEV_COMPOSE) down
 
-dev-app-shell:
-	$(DEV_COMPOSE) run --rm --service-ports app bash
+# Remove dev containers, the project network and the database volume.
+# Use when you want to delete all dev database data and initialize it on the next start.
+dev-reset:
+	$(DEV_COMPOSE) down -v
 
-dev-db-shell: #use after make dev
+# Open Bash in a temporary backend container. Use when dev is stopped and port 8000 is free.
+dev-backend-shell:
+	$(DEV_COMPOSE) run --rm --service-ports backend bash
+
+# Open psql in the dev database container. Use once PostgreSQL accepts connections.
+dev-db-shell:
 	$(DEV_COMPOSE) exec db sh -c 'exec psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
+# Import Premier League data. Use once the backend and PostgreSQL are ready
+# and FOOTBALL_DATA_API_KEY is set in the backend container.
 sync:
-	$(DEV_COMPOSE) exec -T app python -m app.sync_data
+	$(DEV_COMPOSE) exec -T backend python -m app.backend.sync_data
 
 # === PRODUCTION ===
+
+# Start prod in the background. Use with an initialized external database volume and port 8000 free.
 prod:
 	$(PROD_COMPOSE) up -d
 
+# Rebuild the backend image and start prod in the background. Use to deploy a code or image change.
+# Requires the same database volume as make prod.
 prod-build:
 	$(PROD_COMPOSE) up --build -d
 
+# Remove prod containers and the project network. Use to stop prod and keep the external volume.
 prod-stop:
 	$(PROD_COMPOSE) down
 
-prod-db-shell: #use after make prod
+# Open psql in the prod database container. Use once PostgreSQL accepts connections.
+prod-db-shell:
 	$(PROD_COMPOSE) exec db sh -c 'exec psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 # === CLEANUP ===
+
+# Free disk space across the Docker daemon by pruning stopped containers, unused
+# networks, dangling images and unused build cache. Keeps volumes and skips the confirmation prompt.
 clean:
 	docker system prune -f
-
-# === INFO ===
-ps:
-	docker ps
-
-images:
-	docker images

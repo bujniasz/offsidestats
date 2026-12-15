@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, Query
 from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel
 
-from app.db import get_connection
+from app.backend.db import get_connection
 
 application = FastAPI(title="Offside Stats API")
 

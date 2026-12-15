@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 import psycopg2
 from psycopg2.extras import execute_values
 
-from app.db import get_connection
+from app.backend.db import get_connection
 
 
 COMPETITION_URL = "https://api.football-data.org/v4/competitions/PL"
