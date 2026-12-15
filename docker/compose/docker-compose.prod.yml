@@ -1,13 +1,23 @@
 name: offsidestats
 
 services:
+  frontend:
+    build:
+      context: ../../app/frontend
+    image: offsidestats-frontend
+    container_name: offsidestats-frontend-prod
+    ports:
+      - "8000:80"
+    restart: unless-stopped
+    depends_on:
+      - backend
   backend:
     build:
       context: ../../app/backend
     image: offsidestats-backend
     container_name: offsidestats-backend-prod
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8001:8000"
     restart: unless-stopped
     depends_on:
       - db

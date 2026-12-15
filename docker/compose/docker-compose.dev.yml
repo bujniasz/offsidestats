@@ -1,13 +1,24 @@
 name: offsidestats-dev
 
 services:
+  frontend:
+    build:
+      context: ../../app/frontend
+    image: offsidestats-frontend
+    container_name: offsidestats-frontend-dev
+    ports:
+      - "8000:80"
+    volumes:
+      - ../../app/frontend/public:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
   backend:
     build:
       context: ../../app/backend
     image: offsidestats-backend
     container_name: offsidestats-backend-dev
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8001:8000"
     volumes:
       - ../../app/backend:/offsidestats/app/backend
     command: uvicorn app.backend.main:application --host 0.0.0.0 --port 8000 --reload

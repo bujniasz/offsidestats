@@ -1,10 +1,12 @@
 # OffsideStats
 
-OffsideStats is a backend service for managing and serving football (soccer) statistics.  
-It uses FastAPI and PostgreSQL to serve data from the Premier League.
+OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
 
 ## Features (Current State)
 
+- **Premier League dashboard** (`app/frontend/`)
+  - League table, five latest results and five upcoming matches with kickoff times in `Europe/Warsaw`.
+  - Nginx serves the page at [localhost:8000](http://localhost:8000/) and forwards `/api/` requests to FastAPI.
 - **FastAPI backend** (`app/backend/main.py`)
   - REST API endpoints:
     - `/matches` → lists imported matches with team names, kickoff times, statuses and scores. Filters `date` and `team_id` can be combined.
@@ -14,13 +16,13 @@ It uses FastAPI and PostgreSQL to serve data from the Premier League.
     - `/teams/{team_id}/players` → returns the current squad by local team ID
     - `/standings` → returns the overall Premier League table for the latest imported season, ordered by position
     - `/scorers` → returns the imported season's top scorers. `limit` accepts 1–10 and defaults to 10.
-  - Interactive API documentation is available at [localhost:8000/docs](http://localhost:8000/docs).
+  - Interactive API documentation is available at [localhost:8001/docs](http://localhost:8001/docs).
 - **Football data provided by the [Football-Data.org API](https://www.football-data.org/)**
   - `app/backend/sync_data.py` imports Premier League teams, matches, standings, squads and top scorers into PostgreSQL.
 - **Database preparation**
   - Complete SQL schema in `app/db/init.sql`
 - **Dockerized setup**
-  - `app/backend/Dockerfile` for the backend image
+  - Separate frontend and backend images, with PostgreSQL as the third service
   - `docker-compose.dev.yml` and `docker-compose.prod.yml` for development and production
 - **Makefile** with helper commands
 
@@ -79,9 +81,10 @@ Use `make dev` for a regular start with the existing image. Both commands
 start the services in the background.
 
 Development runs as the `offsidestats-dev` Compose project with the
-`offsidestats-backend-dev` and `offsidestats-db-dev` containers. Docker creates
-the `offsidestats_dev_db_data` volume on first use. PostgreSQL runs `init.sql`
-on the empty volume to create the full schema.
+`offsidestats-frontend-dev`, `offsidestats-backend-dev` and `offsidestats-db-dev`
+containers. Open [the dashboard](http://localhost:8000/) or [Swagger](http://localhost:8001/docs).
+Docker creates the `offsidestats_dev_db_data` volume on first use. PostgreSQL
+runs `init.sql` on the empty volume to create the full schema.
 
 If the dev volume was initialized with an older schema, reset it before
 running the startup command above. This deletes the local dev database.
@@ -98,9 +101,9 @@ starting year to import an earlier season available to your API plan.
 
 ```bash
 make sync
-curl -fsS 'http://localhost:8000/standings'
-curl -fsS 'http://localhost:8000/teams/1/players'
-curl -fsS 'http://localhost:8000/scorers?limit=5'
+curl -fsS 'http://localhost:8000/api/standings'
+curl -fsS 'http://localhost:8000/api/teams/1/players'
+curl -fsS 'http://localhost:8000/api/scorers?limit=5'
 ```
 
 To import a specific date range in UTC, pass an inclusive start date and an
@@ -123,8 +126,8 @@ You can also find a team's local `id` through the API and use it to filter
 matches where the team played at home or away. Match dates use UTC.
 
 ```bash
-curl -fsS 'http://localhost:8000/teams'
-curl -fsS 'http://localhost:8000/matches?team_id=1&date=2026-11-21'
+curl -fsS 'http://localhost:8000/api/teams'
+curl -fsS 'http://localhost:8000/api/matches?team_id=1&date=2026-11-21'
 ```
 
 Use `make dev-backend-shell` for a shell in a one-off backend container and
@@ -133,8 +136,9 @@ Use `make dev-backend-shell` for a shell in a one-off backend container and
 #### Production-style Compose
 
 This configuration runs the `offsidestats` Compose project with the
-`offsidestats-backend-prod` and `offsidestats-db-prod` containers. Before
-starting, provision the external `offsidestats_db_data` volume with an
+`offsidestats-frontend-prod`, `offsidestats-backend-prod` and
+`offsidestats-db-prod` containers. Before starting, provision the external
+`offsidestats_db_data` volume with an
 initialized PostgreSQL database that contains the application schema. If the
 previous `offsidestats-prod` backend container still exists, run
 `docker compose --env-file .env -f docker/compose/docker-compose.prod.yml down --remove-orphans`
@@ -146,7 +150,6 @@ docker compose --env-file .env -f docker/compose/docker-compose.prod.yml up --bu
 ```
 
 ## Roadmap
-- Web page for Premier League fixtures, results and standings
 - Schedule the Football-Data.org sync
 - Expand API endpoints
 - Add authentication & user accounts

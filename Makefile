@@ -11,8 +11,8 @@ PROD_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.
 dev:
 	$(DEV_COMPOSE) up -d
 
-# Rebuild the backend image and start dev in the background. Use after changing
-# the Dockerfile or dependencies.
+# Rebuild the application images and start dev in the background. Use after
+# changing a Dockerfile, dependencies or the Nginx configuration.
 dev-build:
 	$(DEV_COMPOSE) up --build -d
 
@@ -25,7 +25,7 @@ dev-stop:
 dev-reset:
 	$(DEV_COMPOSE) down -v
 
-# Open Bash in a temporary backend container. Use when dev is stopped and port 8000 is free.
+# Open Bash in a temporary backend container. Use when dev is stopped and port 8001 is free.
 dev-backend-shell:
 	$(DEV_COMPOSE) run --rm --service-ports backend bash
 
@@ -40,11 +40,12 @@ sync:
 
 # === PRODUCTION ===
 
-# Start prod in the background. Use with an initialized external database volume and port 8000 free.
+# Start prod in the background. Use with an initialized external database volume
+# and ports 8000 and 8001 free.
 prod:
 	$(PROD_COMPOSE) up -d
 
-# Rebuild the backend image and start prod in the background. Use to deploy a code or image change.
+# Rebuild the application images and start prod in the background. Use to deploy changes.
 # Requires the same database volume as make prod.
 prod-build:
 	$(PROD_COMPOSE) up --build -d
