@@ -1,27 +1,25 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en-GB">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f7f6fb">
-    <meta name="description" content="Tabela, wyniki i terminarz Premier League.">
+    <meta name="description" content="Premier League standings, results and fixtures.">
     <title>Premier League | OffsideStats</title>
-    <link rel="stylesheet" href="/styles.css">
-    <script type="module" src="/dashboard.js"></script>
+    <script src="/theme.js?v=2"></script>
+    <link rel="stylesheet" href="/styles.css?v=2">
+    <script type="module" src="/dashboard.js?v=2"></script>
   </head>
   <body>
-    <a class="skip-link" href="#dashboard">Przejdź do treści</a>
+    <a class="skip-link" href="#dashboard">Skip to content</a>
     <header class="topbar">
       <div class="layout topbar-inner">
         <a class="brand" href="/">
           <span class="brand-icon" aria-hidden="true"></span>
           <span>Offside<span class="brand-accent">Stats</span></span>
         </a>
-        <nav class="navigation" aria-label="Sekcje dashboardu">
-          <a href="#tabela">Tabela</a>
-          <a href="#wyniki">Wyniki</a>
-          <a href="#terminarz">Terminarz</a>
-        </nav>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+          Dark mode <span class="theme-switch" aria-hidden="true"></span>
+        </button>
       </div>
     </header>
 
@@ -33,26 +31,26 @@
         </div>
       </section>
 
-      <noscript><p class="notice">Włącz JavaScript, aby zobaczyć dane Premier League.</p></noscript>
+      <noscript><p class="notice">Enable JavaScript to view Premier League data.</p></noscript>
 
       <div class="dashboard-grid">
-        <section id="tabela" class="panel" aria-labelledby="standings-title">
+        <section id="standings" class="panel" aria-labelledby="standings-title">
           <header class="panel-heading">
-            <h2 id="standings-title">Tabela ligowa</h2>
+            <h2 id="standings-title">League table</h2>
           </header>
-          <p id="standings-status" class="notice" role="status">Wczytuję tabelę…</p>
+          <p id="standings-status" class="notice" role="status">Loading standings…</p>
           <div id="standings-table" class="table-scroll" role="region" aria-labelledby="standings-title" tabindex="0" hidden>
             <table>
               <thead>
                 <tr>
-                  <th scope="col" aria-label="Pozycja">#</th>
-                  <th scope="col">Drużyna</th>
-                  <th scope="col"><abbr title="Mecze">M</abbr></th>
-                  <th scope="col" class="table-detail"><abbr title="Wygrane">W</abbr></th>
-                  <th scope="col" class="table-detail"><abbr title="Remisy">R</abbr></th>
-                  <th scope="col" class="table-detail"><abbr title="Porażki">P</abbr></th>
-                  <th scope="col"><abbr title="Różnica bramek">+/−</abbr></th>
-                  <th scope="col" class="points"><abbr title="Punkty">Pkt</abbr></th>
+                  <th scope="col" aria-label="Position">#</th>
+                  <th scope="col">Club</th>
+                  <th scope="col"><abbr title="Played">P</abbr></th>
+                  <th scope="col" class="table-detail"><abbr title="Won">W</abbr></th>
+                  <th scope="col" class="table-detail"><abbr title="Drawn">D</abbr></th>
+                  <th scope="col" class="table-detail"><abbr title="Lost">L</abbr></th>
+                  <th scope="col"><abbr title="Goal difference">GD</abbr></th>
+                  <th scope="col" class="points"><abbr title="Points">Pts</abbr></th>
                 </tr>
               </thead>
               <tbody id="standings-rows"></tbody>
@@ -61,20 +59,20 @@
         </section>
 
         <div class="match-panels">
-          <section id="wyniki" class="panel" aria-labelledby="results-title">
+          <section id="results" class="panel" aria-labelledby="results-title">
             <header class="panel-heading">
-              <h2 id="results-title">Ostatnie wyniki</h2>
+              <h2 id="results-title">Latest results</h2>
             </header>
-            <p id="results-status" class="notice" role="status">Wczytuję wyniki…</p>
+            <p id="results-status" class="notice" role="status">Loading results…</p>
             <ul id="results-list" class="match-list" hidden></ul>
           </section>
 
-          <section id="terminarz" class="panel" aria-labelledby="fixtures-title">
+          <section id="fixtures" class="panel" aria-labelledby="fixtures-title">
             <header class="panel-heading">
-              <h2 id="fixtures-title">Najbliższe mecze</h2>
-              <span class="time-zone" title="Strefa czasowa Europe/Warsaw">Czas polski</span>
+              <h2 id="fixtures-title">Upcoming fixtures</h2>
+              <span class="time-zone" title="Europe/Warsaw time zone">Warsaw time</span>
             </header>
-            <p id="fixtures-status" class="notice" role="status">Wczytuję terminarz…</p>
+            <p id="fixtures-status" class="notice" role="status">Loading fixtures…</p>
             <ul id="fixtures-list" class="match-list" hidden></ul>
           </section>
         </div>
@@ -82,23 +80,16 @@
     </main>
 
     <footer class="layout footer">
-      <p>Dane meczowe i tabela · <a href="https://www.football-data.org/">Football-Data.org</a></p>
+      <p>Data from <a href="https://www.football-data.org/">Football-Data.org</a></p>
     </footer>
-
-    <template id="club-template">
-      <span class="club">
-        <span class="club-mark" aria-hidden="true"></span>
-        <span class="club-name"></span>
-      </span>
-    </template>
 
     <template id="match-template">
       <li class="match">
         <div class="match-date"><time></time></div>
         <div class="match-line">
-          <div class="match-home"></div>
+          <div class="match-home club-name"></div>
           <span class="match-score"></span>
-          <div class="match-away"></div>
+          <div class="match-away club-name"></div>
         </div>
       </li>
     </template>

@@ -6,6 +6,7 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
 
 - **Premier League dashboard** (`app/frontend/`)
   - League table, five latest results and five upcoming matches with kickoff times in `Europe/Warsaw`.
+  - English interface with light and dark themes. The dashboard follows the system theme until a preference is saved.
   - Nginx serves the page at [localhost:8000](http://localhost:8000/) and forwards `/api/` requests to FastAPI.
 - **FastAPI backend** (`app/backend/main.py`)
   - REST API endpoints:

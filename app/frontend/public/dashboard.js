@@ -1,16 +1,15 @@
 const matchLimit = 5;
 const timeZone = "Europe/Warsaw";
-const matchDate = new Intl.DateTimeFormat("pl-PL", {
+const matchDate = new Intl.DateTimeFormat("en-GB", {
   timeZone, weekday: "short", day: "numeric", month: "short",
 });
-const kickoffTime = new Intl.DateTimeFormat("pl-PL", {
+const kickoffTime = new Intl.DateTimeFormat("en-GB", {
   timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 const localDay = new Intl.DateTimeFormat("sv-SE", {
   timeZone, year: "numeric", month: "2-digit", day: "2-digit",
 });
 
-const clubTemplate = document.querySelector("#club-template");
 const matchTemplate = document.querySelector("#match-template");
 
 async function fetchRows(path) {
@@ -20,24 +19,9 @@ async function fetchRows(path) {
   }
   const rows = await response.json();
   if (!Array.isArray(rows)) {
-    throw new Error("Nieprawidłowa odpowiedź API");
+    throw new Error("Invalid API response");
   }
   return rows;
-}
-
-function renderClub(id, name) {
-  const club = clubTemplate.content.cloneNode(true);
-  const label = name?.replace(/\s+A?FC$/i, "") || "Do ustalenia";
-  const mark = club.querySelector(".club-mark");
-  const words = label.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const initials = words.length === 1
-    ? words[0].slice(0, 3)
-    : words.slice(0, 3).map((word) => word[0]).join("");
-
-  mark.textContent = id == null ? "?" : initials.toUpperCase();
-  mark.dataset.color = (id ?? 0) % 6;
-  club.querySelector(".club-name").textContent = label;
-  return club;
 }
 
 function showStatus(id, message) {
@@ -52,7 +36,7 @@ function showStatus(id, message) {
 async function loadStandings() {
   const standings = await fetchRows("standings");
   if (standings.length === 0) {
-    showStatus("standings-status", "Brak zaimportowanej tabeli ligowej.");
+    showStatus("standings-status", "No standings have been imported yet.");
     return;
   }
 
@@ -60,7 +44,9 @@ async function loadStandings() {
   for (const team of standings) {
     const row = body.insertRow();
     row.insertCell().textContent = team.position;
-    row.insertCell().append(renderClub(team.team_id, team.team_name));
+    const club = row.insertCell();
+    club.className = "club-name";
+    club.textContent = team.team_name;
     row.insertCell().textContent = team.played;
 
     for (const count of [team.won, team.drawn, team.lost]) {
@@ -78,7 +64,7 @@ async function loadStandings() {
 
   const season = document.querySelector("#season");
   const year = standings[0].season;
-  season.textContent = `Sezon ${year}/${String(year + 1).slice(-2)}`;
+  season.textContent = `Season ${year}/${String(year + 1).slice(-2)}`;
   season.hidden = false;
   document.querySelector("#standings-table").hidden = false;
   showStatus("standings-status");
@@ -91,8 +77,8 @@ function renderMatch({ match, timestamp }, showResult) {
 
   date.dateTime = match.kickoff_at ?? match.date;
   date.textContent = matchDate.format(timestamp);
-  row.querySelector(".match-home").append(renderClub(match.home_team_id, match.home_team_name));
-  row.querySelector(".match-away").append(renderClub(match.away_team_id, match.away_team_name));
+  row.querySelector(".match-home").textContent = match.home_team_name || "To be confirmed";
+  row.querySelector(".match-away").textContent = match.away_team_name || "To be confirmed";
 
   if (showResult) {
     score.textContent = match.home_score == null || match.away_score == null
@@ -102,7 +88,7 @@ function renderMatch({ match, timestamp }, showResult) {
     score.textContent = kickoffTime.format(timestamp);
   } else {
     score.textContent = "—";
-    score.setAttribute("aria-label", "Godzina do ustalenia");
+    score.setAttribute("aria-label", "Kick-off time to be confirmed");
   }
   return row;
 }
@@ -138,14 +124,14 @@ async function loadMatches() {
     })
     .sort((a, b) => a.timestamp - b.timestamp || a.match.id - b.match.id);
 
-  renderMatchList("results", results, true, "Brak zaimportowanych wyników.");
-  renderMatchList("fixtures", fixtures, false, "Brak zaplanowanych meczów w zaimportowanych danych.");
+  renderMatchList("results", results, true, "No results have been imported yet.");
+  renderMatchList("fixtures", fixtures, false, "No upcoming fixtures in the imported data.");
 }
 
 loadStandings().catch(() => {
-  showStatus("standings-status", "Nie udało się pobrać tabeli. Odśwież stronę, aby spróbować ponownie.");
+  showStatus("standings-status", "Could not load standings. Refresh the page to try again.");
 });
 loadMatches().catch(() => {
-  showStatus("results-status", "Nie udało się pobrać wyników. Odśwież stronę, aby spróbować ponownie.");
-  showStatus("fixtures-status", "Nie udało się pobrać terminarza. Odśwież stronę, aby spróbować ponownie.");
+  showStatus("results-status", "Could not load results. Refresh the page to try again.");
+  showStatus("fixtures-status", "Could not load fixtures. Refresh the page to try again.");
 });
