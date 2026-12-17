@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS players (
 
 CREATE TABLE IF NOT EXISTS matches (
     id SERIAL PRIMARY KEY,
+    season INTEGER,
+    matchday INTEGER,
     date DATE,
     home_team_id INT REFERENCES teams(id),
     away_team_id INT REFERENCES teams(id),

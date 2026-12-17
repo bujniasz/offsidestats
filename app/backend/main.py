@@ -45,6 +45,8 @@ class Match(BaseModel):
 
 
 class MatchDetail(Match):
+    season: int | None
+    matchday: int | None
     kickoff_at: dt.datetime | None
     status: str | None
     home_team_name: str | None
@@ -66,11 +68,11 @@ class Standing(BaseModel):
     points: int
 
 
-def read_matches(match_date=None, team_id=None, *, today_only=False):
+def read_matches(match_date=None, team_id=None, *, season=None, matchday=None, today_only=False):
     with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
-            SELECT match.id, match.date, match.kickoff_at, match.status,
+            SELECT match.id, match.season, match.matchday, match.date, match.kickoff_at, match.status,
                    match.home_team_id, home.name AS home_team_name,
                    match.away_team_id, away.name AS away_team_name,
                    match.home_score, match.away_score
@@ -79,10 +81,15 @@ def read_matches(match_date=None, team_id=None, *, today_only=False):
             LEFT JOIN teams AS away ON away.id = match.away_team_id
             WHERE (%(match_date)s IS NULL OR match.date = %(match_date)s)
               AND (%(team_id)s IS NULL OR %(team_id)s IN (match.home_team_id, match.away_team_id))
+              AND (%(season)s IS NULL OR match.season = %(season)s)
+              AND (%(matchday)s IS NULL OR match.matchday = %(matchday)s)
               AND (NOT %(today_only)s OR match.date = CURRENT_DATE)
             ORDER BY match.date, match.kickoff_at, match.id
             """,
-            {"match_date": match_date, "team_id": team_id, "today_only": today_only},
+            {
+                "match_date": match_date, "team_id": team_id, "season": season,
+                "matchday": matchday, "today_only": today_only,
+            },
         )
         return cur.fetchall()
 
@@ -91,8 +98,17 @@ def read_matches(match_date=None, team_id=None, *, today_only=False):
 def get_matches(
     match_date: dt.date | None = Query(None, alias="date", description="Match date in UTC"),
     team_id: int | None = Query(None, ge=1, description="Local ID of the home or away team"),
+    season: int | None = Query(None, ge=1, le=9999, description="Season start year"),
+    matchday: int | None = Query(None, ge=1, description="Matchweek number within the season"),
 ):
-    return read_matches(match_date, team_id)
+    return read_matches(match_date, team_id, season=season, matchday=matchday)
+
+
+@application.get("/matches/seasons", response_model=list[int])
+def get_match_seasons():
+    with closing(get_connection()) as conn, conn.cursor() as cur:
+        cur.execute("SELECT DISTINCT season FROM matches WHERE season IS NOT NULL ORDER BY season DESC")
+        return [season for (season,) in cur.fetchall()]
 
 
 @application.get("/matches/today", response_model=list[Match])

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Premier League fixtures and results by season, matchweek or date.">
+    <title>Fixtures | OffsideStats</title>
+    <script src="/theme.js?v=2"></script>
+    <link rel="stylesheet" href="/styles.css?v=3">
+    <script type="module" src="/fixtures.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#fixtures-page">Skip to content</a>
+    <header class="topbar">
+      <div class="layout topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <span>Offside<span class="brand-accent">Stats</span></span>
+        </a>
+        <div class="header-actions">
+          <nav aria-label="Main navigation">
+            <a class="navigation-link" href="/fixtures" aria-current="page">Fixtures</a>
+          </nav>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+            Dark mode <span class="theme-switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="fixtures-page" class="layout fixtures-page" tabindex="-1">
+      <h1>Premier League fixtures</h1>
+      <noscript><p class="notice">Enable JavaScript to view Premier League fixtures.</p></noscript>
+
+      <div class="fixture-filters panel">
+        <div class="fixture-toolbar">
+          <label>Season <select id="fixture-season" disabled></select></label>
+          <div class="fixture-modes" role="group" aria-label="Browse fixtures by">
+            <button type="button" data-fixture-mode="matchweek" aria-pressed="true" aria-controls="matchweek-view" disabled>Matchweek</button>
+            <button type="button" data-fixture-mode="dates" aria-pressed="false" aria-controls="dates-view" disabled>Dates</button>
+          </div>
+        </div>
+
+        <div id="matchweek-view" class="matchweek-navigation" role="group" aria-label="Matchweek navigation">
+          <button id="previous-matchweek" class="matchweek-arrow" type="button" aria-label="Previous matchweek" disabled>‹</button>
+          <div class="matchweek-heading" aria-live="polite">
+            <span id="current-matchweek" class="current-matchweek" hidden>Current matchweek</span>
+            <select id="matchweek-select" aria-label="Choose matchweek" disabled><option value="">—</option></select>
+          </div>
+          <button id="next-matchweek" class="matchweek-arrow" type="button" aria-label="Next matchweek" disabled>›</button>
+        </div>
+
+        <div id="dates-view" class="fixture-dates" role="group" aria-label="Match date range" hidden>
+          <button id="open-date-range" class="date-range-trigger" type="button" aria-haspopup="dialog" disabled>
+            <span class="calendar-icon" aria-hidden="true"></span>
+            <span id="date-range-summary">Choose date range</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="fixtures-summary">
+        <p id="fixtures-status" role="status">Loading seasons…</p>
+        <span class="time-zone" title="Europe/Warsaw time zone">Warsaw time</span>
+      </div>
+      <div id="fixture-days" class="fixture-days"></div>
+    </main>
+
+    <dialog id="date-range-dialog" class="date-range-dialog" aria-labelledby="date-range-title">
+      <h2 id="date-range-title">Match date range</h2>
+      <p id="date-range-hint" class="date-range-hint" aria-live="polite">Choose a start date.</p>
+      <div class="calendar-navigation">
+        <button id="previous-month" class="calendar-button" type="button" aria-label="Previous month">‹</button>
+        <select id="calendar-month" class="calendar-month" aria-label="Choose month"></select>
+        <button id="next-month" class="calendar-button" type="button" aria-label="Next month">›</button>
+      </div>
+      <div class="calendar-weekdays" aria-hidden="true">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+      <div id="calendar-days" class="calendar-days" role="group" aria-label="Days of the month"></div>
+      <div class="calendar-actions">
+        <button id="clear-dates" class="calendar-button" type="button" disabled>Clear dates</button>
+        <form method="dialog"><button class="calendar-button" type="submit">Close</button></form>
+      </div>
+    </dialog>
+
+    <footer class="layout footer">
+      <p>Data from <a href="https://www.football-data.org/">Football-Data.org</a></p>
+    </footer>
+
+    <template id="fixture-template">
+      <li class="match fixture-match">
+        <div class="fixture-state">
+          <span class="fixture-matchweek" hidden></span>
+          <span class="fixture-status"></span>
+          <time class="fixture-time" hidden></time>
+        </div>
+        <div class="match-line">
+          <div class="match-home club-name"></div>
+          <span class="match-score"></span>
+          <div class="match-away club-name"></div>
+        </div>
+      </li>
+    </template>
+  </body>
+</html>

@@ -6,11 +6,13 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
 
 - **Premier League dashboard** (`app/frontend/`)
   - League table, five latest results and five upcoming matches with kickoff times in `Europe/Warsaw`.
+  - [Fixtures](http://localhost:8000/fixtures) opens on the current matchweek. Use the arrows or week dropdown to browse, or pick a Warsaw date range in a single calendar.
   - English interface with light and dark themes. The dashboard follows the system theme until a preference is saved.
   - Nginx serves the page at [localhost:8000](http://localhost:8000/) and forwards `/api/` requests to FastAPI.
 - **FastAPI backend** (`app/backend/main.py`)
   - REST API endpoints:
-    - `/matches` → lists imported matches with team names, kickoff times, statuses and scores. Filters `date` and `team_id` can be combined.
+    - `/matches` → lists imported matches with matchweek numbers, team names, kickoff times, statuses and scores. Filters `season`, `matchday`, `date` (UTC) and `team_id` can be combined.
+    - `/matches/seasons` → lists the starting years of imported match seasons, newest first.
     - `/matches/today` → returns today's matches
     - `/teams` → lists teams and their local IDs
     - `/teams/{team_id}` → returns team details by ID
@@ -87,11 +89,13 @@ containers. Open [the dashboard](http://localhost:8000/) or [Swagger](http://loc
 Docker creates the `offsidestats_dev_db_data` volume on first use. PostgreSQL
 runs `init.sql` on the empty volume to create the full schema.
 
-If the dev volume was initialized with an older schema, reset it before
-running the startup command above. This deletes the local dev database.
+If the dev volume was initialized with an older schema, such as a `matches`
+table without `season` or `matchday`, recreate it to load the updated `init.sql`.
+`make dev-reset` deletes all data on the dev database volume.
 
 ```bash
 make dev-reset
+make dev-build
 ```
 
 Once the backend and PostgreSQL are ready, run `make sync` to import the current
@@ -129,6 +133,7 @@ matches where the team played at home or away. Match dates use UTC.
 ```bash
 curl -fsS 'http://localhost:8000/api/teams'
 curl -fsS 'http://localhost:8000/api/matches?team_id=1&date=2026-11-21'
+curl -fsS 'http://localhost:8000/api/matches?season=2026&matchday=23'
 ```
 
 Use `make dev-backend-shell` for a shell in a one-off backend container and
@@ -139,9 +144,8 @@ Use `make dev-backend-shell` for a shell in a one-off backend container and
 This configuration runs the `offsidestats` Compose project with the
 `offsidestats-frontend-prod`, `offsidestats-backend-prod` and
 `offsidestats-db-prod` containers. Before starting, provision the external
-`offsidestats_db_data` volume with an
-initialized PostgreSQL database that contains the application schema. If the
-previous `offsidestats-prod` backend container still exists, run
+`offsidestats_db_data` volume with a PostgreSQL database initialized from
+`app/db/init.sql`. If the previous `offsidestats-prod` backend container still exists, run
 `docker compose --env-file .env -f docker/compose/docker-compose.prod.yml down --remove-orphans`
 before starting the renamed backend. Cloud deployment and scheduled imports
 are planned separately.

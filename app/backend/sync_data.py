@@ -83,6 +83,8 @@ def save_matches(cursor, matches, team_ids):
         score = (match.get("score") or {}).get("fullTime") or {}
         rows.append((
             match["id"],
+            date.fromisoformat(match["season"]["startDate"]).year,
+            match.get("matchday"),
             kickoff.date() if kickoff else None,
             kickoff,
             match["status"],
@@ -97,10 +99,12 @@ def save_matches(cursor, matches, team_ids):
         cursor,
         """
         INSERT INTO matches (
-            football_data_id, date, kickoff_at, status, home_team_id, away_team_id,
+            football_data_id, season, matchday, date, kickoff_at, status, home_team_id, away_team_id,
             home_score, away_score, football_data_updated_at
         ) VALUES %s
         ON CONFLICT (football_data_id) DO UPDATE SET
+            season = EXCLUDED.season,
+            matchday = EXCLUDED.matchday,
             date = EXCLUDED.date,
             kickoff_at = EXCLUDED.kickoff_at,
             status = EXCLUDED.status,

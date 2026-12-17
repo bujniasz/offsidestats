@@ -1,28 +1,11 @@
+import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, timeZone } from "./match-data.js";
+
 const matchLimit = 5;
-const timeZone = "Europe/Warsaw";
 const matchDate = new Intl.DateTimeFormat("en-GB", {
   timeZone, weekday: "short", day: "numeric", month: "short",
 });
-const kickoffTime = new Intl.DateTimeFormat("en-GB", {
-  timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-});
-const localDay = new Intl.DateTimeFormat("sv-SE", {
-  timeZone, year: "numeric", month: "2-digit", day: "2-digit",
-});
 
 const matchTemplate = document.querySelector("#match-template");
-
-async function fetchRows(path) {
-  const response = await fetch(`/api/${path}`);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  const rows = await response.json();
-  if (!Array.isArray(rows)) {
-    throw new Error("Invalid API response");
-  }
-  return rows;
-}
 
 function showStatus(id, message) {
   const status = document.getElementById(id);
@@ -63,8 +46,7 @@ async function loadStandings() {
   }
 
   const season = document.querySelector("#season");
-  const year = standings[0].season;
-  season.textContent = `Season ${year}/${String(year + 1).slice(-2)}`;
+  season.textContent = `Season ${seasonLabel(standings[0].season)}`;
   season.hidden = false;
   document.querySelector("#standings-table").hidden = false;
   showStatus("standings-status");
@@ -110,18 +92,13 @@ async function loadMatches() {
     .map((match) => ({ match, timestamp: Date.parse(match.kickoff_at ?? match.date) }))
     .filter(({ timestamp }) => Number.isFinite(timestamp));
   const now = Date.now();
-  const today = localDay.format(now);
+  const today = matchDay.format(now);
 
   const results = matches
     .filter(({ match }) => match.status === "FINISHED")
     .sort((a, b) => b.timestamp - a.timestamp || a.match.id - b.match.id);
   const fixtures = matches
-    .filter(({ match, timestamp }) => {
-      if (match.status === "TIMED" && match.kickoff_at) {
-        return timestamp >= now;
-      }
-      return ["SCHEDULED", "TIMED"].includes(match.status) && localDay.format(timestamp) >= today;
-    })
+    .filter(({ match, timestamp }) => isUpcomingMatch(match, timestamp, now, today))
     .sort((a, b) => a.timestamp - b.timestamp || a.match.id - b.match.id);
 
   renderMatchList("results", results, true, "No results have been imported yet.");
