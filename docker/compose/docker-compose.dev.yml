@@ -1,16 +1,27 @@
 name: offsidestats-dev
 
 services:
-  app:
+  frontend:
     build:
-      context: ../..
-    image: offsidestats-app  
-    container_name: offsidestats-dev
+      context: ../../app/frontend
+    image: offsidestats-frontend
+    container_name: offsidestats-frontend-dev
     ports:
-      - "8000:8000"
+      - "8000:80"
     volumes:
-      - ../../app:/offsidestats/app
-    command: uvicorn app.main:application --host 0.0.0.0 --port 8000 --reload
+      - ../../app/frontend/public:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+  backend:
+    build:
+      context: ../../app/backend
+    image: offsidestats-backend
+    container_name: offsidestats-backend-dev
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - ../../app/backend:/offsidestats/app/backend
+    command: uvicorn app.backend.main:application --host 0.0.0.0 --port 8000 --reload
     depends_on: #db is started first
       - db
     environment:
@@ -30,7 +41,7 @@ services:
       POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
     volumes:
       - db_data:/var/lib/postgresql/data
-      - ../init:/docker-entrypoint-initdb.d
+      - ../../app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
       - "5432:5432"
 
