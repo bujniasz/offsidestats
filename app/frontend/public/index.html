@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Premier League standings, results and fixtures.">
+    <title>Premier League | OffsideStats</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <script src="/theme.js?v=2"></script>
+    <link rel="stylesheet" href="/styles.css?v=6">
+    <script type="module" src="/dashboard.js?v=5"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#dashboard">Skip to content</a>
+    <header class="topbar">
+      <div class="layout topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <span>Offside<span class="brand-accent">Stats</span></span>
+        </a>
+        <div class="header-actions">
+          <nav aria-label="Main navigation">
+            <a class="navigation-link" href="/fixtures">Fixtures</a>
+            <a class="navigation-link" href="/stats">Stats</a>
+            <a class="navigation-link" href="/about">About</a>
+            <a class="navigation-link" href="https://github.com/bujniasz/offsidestats" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository (opens in a new tab)">GitHub&nbsp;<span aria-hidden="true">↗</span></a>
+          </nav>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+            Dark mode <span class="theme-switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="dashboard" class="layout" tabindex="-1">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-content">
+          <select id="season" class="season" aria-label="Choose season" hidden></select>
+          <h1 id="page-title">Premier<br>League</h1>
+        </div>
+      </section>
+
+      <noscript><p class="notice">Enable JavaScript to view Premier League data.</p></noscript>
+
+      <div class="dashboard-grid home-grid">
+        <section id="standings" class="panel" aria-labelledby="standings-title">
+          <header class="panel-heading">
+            <h2 id="standings-title">League table</h2>
+          </header>
+          <p id="standings-status" class="notice" role="status">Loading standings…</p>
+          <div id="standings-table" class="table-scroll" role="region" aria-labelledby="standings-title" tabindex="0" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" aria-label="Position">#</th>
+                  <th scope="col">Club</th>
+                  <th scope="col"><abbr title="Played">P</abbr></th>
+                  <th scope="col" class="table-detail"><abbr title="Won">W</abbr></th>
+                  <th scope="col" class="table-detail"><abbr title="Drawn">D</abbr></th>
+                  <th scope="col" class="table-detail"><abbr title="Lost">L</abbr></th>
+                  <th scope="col"><abbr title="Goal difference">GD</abbr></th>
+                  <th scope="col" class="points"><abbr title="Points">Pts</abbr></th>
+                </tr>
+              </thead>
+              <tbody id="standings-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="match-panels">
+          <section id="results" class="panel" aria-labelledby="results-title">
+            <header class="panel-heading">
+              <h2 id="results-title">Latest results</h2>
+            </header>
+            <p id="results-status" class="notice" role="status">Loading results…</p>
+            <ul id="results-list" class="match-list" hidden></ul>
+          </section>
+
+          <section id="fixtures" class="panel" aria-labelledby="fixtures-title">
+            <header class="panel-heading">
+              <h2 id="fixtures-title">Upcoming fixtures</h2>
+              <span class="time-zone" title="Europe/Warsaw time zone">Warsaw time</span>
+            </header>
+            <p id="fixtures-status" class="notice" role="status">Loading fixtures…</p>
+            <ul id="fixtures-list" class="match-list" hidden></ul>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="layout footer footer-with-sync">
+      <p>Data from <a href="https://www.football-data.org/">Football-Data.org</a></p>
+      <p id="last-synced" class="last-synced" hidden>Last synced <time></time> <span>· Warsaw time</span></p>
+    </footer>
+
+    <template id="match-template">
+      <li class="match">
+        <div class="match-date"><time></time></div>
+        <div class="match-line">
+          <div class="match-home club-name"></div>
+          <span class="match-score"></span>
+          <div class="match-away club-name"></div>
+        </div>
+      </li>
+    </template>
+  </body>
+</html>

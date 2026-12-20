@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Premier League top scorers, assists and team clean sheets.">
+    <title>Stats | OffsideStats</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <script src="/theme.js?v=2"></script>
+    <link rel="stylesheet" href="/styles.css?v=6">
+    <script type="module" src="/stats.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#stats-page">Skip to content</a>
+    <header class="topbar">
+      <div class="layout topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <span>Offside<span class="brand-accent">Stats</span></span>
+        </a>
+        <div class="header-actions">
+          <nav aria-label="Main navigation">
+            <a class="navigation-link" href="/fixtures">Fixtures</a>
+            <a class="navigation-link" href="/stats" aria-current="page">Stats</a>
+            <a class="navigation-link" href="/about">About</a>
+            <a class="navigation-link" href="https://github.com/bujniasz/offsidestats" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository (opens in a new tab)">GitHub&nbsp;<span aria-hidden="true">↗</span></a>
+          </nav>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+            Dark mode <span class="theme-switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="stats-page" class="layout stats-page" tabindex="-1">
+      <div class="stats-heading">
+        <h1>Premier League stats</h1>
+        <label id="stats-season-label" class="stats-season" hidden>Season <select id="stats-season"></select></label>
+      </div>
+      <noscript><p class="notice">Enable JavaScript to view Premier League statistics.</p></noscript>
+      <div class="stats-grid">
+        <section class="panel" aria-labelledby="scorers-title">
+          <header class="panel-heading"><h2 id="scorers-title">Top scorers</h2></header>
+          <p id="scorers-status" class="notice" role="status">Loading scorers…</p>
+          <div id="scorers-table" class="table-scroll" hidden>
+            <table class="stats-table">
+              <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col">Player</th><th scope="col">Goals</th></tr></thead>
+              <tbody id="scorers-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="assists-title">
+          <header class="panel-heading"><h2 id="assists-title">Top assists <abbr class="squad-info" tabindex="0" title="Due to data access limitations, assists are only available for players on the imported goal scorers list. Players without goals are excluded." aria-label="Due to data access limitations, assists are only available for players on the imported goal scorers list. Players without goals are excluded.">i</abbr></h2></header>
+          <p id="assists-status" class="notice" role="status">Loading assists…</p>
+          <div id="assists-table" class="table-scroll" hidden>
+            <table class="stats-table">
+              <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col">Player</th><th scope="col">Assists</th></tr></thead>
+              <tbody id="assists-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="clean-sheets-title">
+          <header class="panel-heading"><h2 id="clean-sheets-title">Team clean sheets</h2></header>
+          <p id="clean-sheets-status" class="notice" role="status">Loading clean sheets…</p>
+          <div id="clean-sheets-table" class="table-scroll" hidden>
+            <table class="stats-table">
+              <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col">Club</th><th scope="col"><abbr title="Clean sheets">CS</abbr></th></tr></thead>
+              <tbody id="clean-sheets-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="layout footer footer-with-sync">
+      <p>Data from <a href="https://www.football-data.org/">Football-Data.org</a></p>
+      <p id="last-synced" class="last-synced" hidden>Last synced <time></time> <span>· Warsaw time</span></p>
+    </footer>
+  </body>
+</html>
