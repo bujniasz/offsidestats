@@ -1,7 +1,10 @@
-import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, timeZone } from "./match-data.js";
+import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, setClubName, timeZone } from "./match-data.js";
 import { createDateRangePicker } from "./date-range-picker.js";
 
 const seasonSelect = document.getElementById("fixture-season");
+const teamSelect = document.getElementById("fixture-team");
+const upcomingOnly = document.getElementById("upcoming-only");
+const params = new URLSearchParams(window.location.search);
 const modeButtons = document.querySelectorAll("[data-fixture-mode]");
 const matchweekView = document.getElementById("matchweek-view");
 const datesView = document.getElementById("dates-view");
@@ -26,8 +29,29 @@ let fixtures = [];
 let matchweeks = [];
 let weekIndex = -1;
 let currentWeek = null;
-let browseMode = "matchweek";
+let browseMode = params.get("view") === "dates" ? "dates" : "matchweek";
+let selectedTeam = params.get("team_id") ?? "";
 let seasonRequest = 0;
+upcomingOnly.checked = params.get("upcoming") === "1";
+
+function updateTeamFilter(matches) {
+  const teams = new Map();
+  for (const match of matches) {
+    for (const [id, name] of [[match.home_team_id, match.home_team_name], [match.away_team_id, match.away_team_name]]) {
+      if (id != null && name) {
+        teams.set(id, name);
+      }
+    }
+  }
+  const options = [...teams].sort((a, b) => a[1].localeCompare(b[1], "en-GB"));
+  teamSelect.replaceChildren(new Option("All clubs", ""), ...options.map(([id, name]) => new Option(name, String(id))));
+  teamSelect.value = selectedTeam;
+  if (teamSelect.selectedIndex < 0) {
+    teamSelect.selectedIndex = 0;
+    selectedTeam = "";
+  }
+  teamSelect.disabled = !teams.size;
+}
 
 function findCurrentMatchweek() {
   const now = Date.now();
@@ -71,8 +95,8 @@ function setBrowseMode(mode) {
 
 function renderFixture(match) {
   const row = fixtureTemplate.content.cloneNode(true);
-  row.querySelector(".match-home").textContent = match.home_team_name || "To be confirmed";
-  row.querySelector(".match-away").textContent = match.away_team_name || "To be confirmed";
+  setClubName(row.querySelector(".match-home"), match.home_team_id, match.home_team_name);
+  setClubName(row.querySelector(".match-away"), match.away_team_id, match.away_team_name);
   row.querySelector(".fixture-status").textContent = matchStatuses[match.status] ?? "Status unavailable";
   if (browseMode === "dates" && match.matchday != null) {
     const week = row.querySelector(".fixture-matchweek");
@@ -102,11 +126,17 @@ function renderFixtures() {
 
   const { from, to } = dateRange.getRange();
   const useDates = browseMode === "dates";
-  const visible = useDates ? fixtures.filter(({ day }) => !from || (day >= from && day <= to))
+  const dateOrWeekMatches = useDates ? fixtures.filter(({ day }) => !from || (day >= from && day <= to))
     : fixtures.filter(({ match }) => match.matchday === matchweeks[weekIndex]);
+  const now = Date.now();
+  const today = matchDay.format(now);
+  const visible = dateOrWeekMatches.filter(({ match, timestamp }) => (
+    (!selectedTeam || match.home_team_id === Number(selectedTeam) || match.away_team_id === Number(selectedTeam))
+    && (!useDates || !upcomingOnly.checked || isUpcomingMatch(match, timestamp, now, today))
+  ));
   if (!visible.length) {
-    notice.textContent = useDates && (from || to)
-      ? "No fixtures in this date range."
+    notice.textContent = fixtures.length
+      ? "No fixtures match the selected filters."
       : "No fixtures have been imported for this season.";
     return;
   }
@@ -143,6 +173,8 @@ async function loadSeason() {
   currentWeek = null;
   weekSelect.replaceChildren(new Option("—", ""));
   weekSelect.disabled = true;
+  teamSelect.disabled = true;
+  upcomingOnly.disabled = true;
   updateMatchweekNavigation();
   for (const button of modeButtons) {
     button.disabled = true;
@@ -160,6 +192,8 @@ async function loadSeason() {
       const timestamp = Date.parse(match.kickoff_at ?? match.date);
       return { day: Number.isFinite(timestamp) ? matchDay.format(timestamp) : "", timestamp, match };
     });
+    updateTeamFilter(matches);
+    upcomingOnly.disabled = !matches.length;
     matchweeks = [...new Set(matches.map(({ matchday }) => matchday).filter(Number.isInteger))]
       .sort((a, b) => a - b);
     if (seasonSelect.selectedIndex === 0 && matchweeks.length) {
@@ -190,6 +224,9 @@ async function loadSeasons() {
     return;
   }
   seasonSelect.append(...seasons.map((year) => new Option(seasonLabel(year), String(year))));
+  if (seasons.includes(Number(params.get("season")))) {
+    seasonSelect.value = params.get("season");
+  }
   seasonSelect.disabled = false;
   await loadSeason();
 }
@@ -201,6 +238,11 @@ function selectMatchweek(index) {
 }
 
 seasonSelect.addEventListener("change", loadSeason);
+teamSelect.addEventListener("change", () => {
+  selectedTeam = teamSelect.value;
+  renderFixtures();
+});
+upcomingOnly.addEventListener("change", renderFixtures);
 for (const button of modeButtons) {
   button.addEventListener("click", () => setBrowseMode(button.dataset.fixtureMode));
 }

@@ -5,8 +5,9 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
 ## Features (Current State)
 
 - **Premier League dashboard** (`app/frontend/`)
-  - League table, five latest results and five upcoming matches with kickoff times in `Europe/Warsaw`.
+  - League table, six latest results and six upcoming matches for the selected season, with kickoff times in `Europe/Warsaw`.
   - [Fixtures](http://localhost:8000/fixtures) opens on the current matchweek. Use the arrows or week dropdown to browse, or pick a Warsaw date range in a single calendar.
+  - Click a club in the table or fixtures to see its squad, form, team clean sheets and last/next match. Club and upcoming-status filters are available on Fixtures.
   - English interface with light and dark themes. The dashboard follows the system theme until a preference is saved.
   - Nginx serves the page at [localhost:8000](http://localhost:8000/) and forwards `/api/` requests to FastAPI.
 - **FastAPI backend** (`app/backend/main.py`)
@@ -16,12 +17,13 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
     - `/matches/today` → returns today's matches
     - `/teams` → lists teams and their local IDs
     - `/teams/{team_id}` → returns team details by ID
-    - `/teams/{team_id}/players` → returns the current squad by local team ID
-    - `/standings` → returns the overall Premier League table for the latest imported season, ordered by position
+    - `/teams/{team_id}/players` → returns the current squad by local team ID, with goals and assists from scorer data and matchday squad counts from the optional player sync
+    - `/standings` → returns the overall Premier League table, ordered by position. Optional `season` filter defaults to the latest imported standings.
     - `/scorers` → returns the imported season's top scorers. `limit` accepts 1–10 and defaults to 10.
   - Interactive API documentation is available at [localhost:8001/docs](http://localhost:8001/docs).
 - **Football data provided by the [Football-Data.org API](https://www.football-data.org/)**
   - `app/backend/sync_data.py` imports Premier League teams, matches, standings, squads and top scorers into PostgreSQL.
+  - `app/backend/sync_matches_in_squad.py` fills in matchday squad counts for current squad members, including matches spent on the bench without playing.
 - **Database preparation**
   - Complete SQL schema in `app/db/init.sql`
 - **Dockerized setup**
@@ -90,7 +92,8 @@ Docker creates the `offsidestats_dev_db_data` volume on first use. PostgreSQL
 runs `init.sql` on the empty volume to create the full schema.
 
 If the dev volume was initialized with an older schema, such as a `matches`
-table without `season` or `matchday`, recreate it to load the updated `init.sql`.
+table without `season` or `matchday`, or without the `player_matches_in_squad`
+table, recreate it to load the updated `init.sql`.
 `make dev-reset` deletes all data on the dev database volume.
 
 ```bash
@@ -99,7 +102,7 @@ make dev-build
 ```
 
 Once the backend and PostgreSQL are ready, run `make sync` to import the current
-Premier League season, including the overall standings, squads and top ten
+Premier League season, including the overall standings, squads and up to 500
 scorers. Repeat it to refresh the data. Runs with `--season` or a date filter
 import teams and matches for that selection. Set `--season` to the season's
 starting year to import an earlier season available to your API plan.
@@ -110,6 +113,25 @@ curl -fsS 'http://localhost:8000/api/standings'
 curl -fsS 'http://localhost:8000/api/teams/1/players'
 curl -fsS 'http://localhost:8000/api/scorers?limit=5'
 ```
+
+#### Import matchday squad counts
+
+After `make sync`, run the separate player sync. It uses the individual player
+match lists to count how many completed Premier League matches each player was
+included in the matchday squad, including unused substitutes. The script
+processes one player at a time, at up to eight requests per minute, so the first
+full run for all 550 current squad members can take roughly 70 minutes.
+
+```bash
+make sync-matches-in-squad SQUAD_ARGS="--limit 3"  # Test three players first
+make sync-matches-in-squad                       # Import all remaining players
+```
+
+Successful counts are saved immediately. You can interrupt the sync with
+Ctrl+C and run it again to process the remaining players. A valid empty match
+list records zero matches in the squad. After another `make sync`, run
+`make sync-matches-in-squad` again. It automatically refreshes counts when a
+completed match for a player's current club is newer than their saved sync time.
 
 To import a specific date range in UTC, pass an inclusive start date and an
 exclusive end date:

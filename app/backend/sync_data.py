@@ -16,16 +16,20 @@ from app.backend.db import get_connection
 COMPETITION_URL = "https://api.football-data.org/v4/competitions/PL"
 
 
+def fetch_json(url, token):
+    request = Request(url, headers={"Accept": "application/json"})
+    request.add_unredirected_header("X-Auth-Token", token)
+    with urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+
 def fetch_payload(resource, filters, token):
     url = f"{COMPETITION_URL}/{resource}"
     if filters:
         url = f"{url}?{urlencode(filters)}"
 
-    request = Request(url, headers={"Accept": "application/json"})
-    request.add_unredirected_header("X-Auth-Token", token)
     try:
-        with urlopen(request, timeout=20) as response:
-            payload = json.load(response)
+        payload = fetch_json(url, token)
     except HTTPError as error:
         raise RuntimeError(f"Football-Data.org {resource} returned HTTP {error.code}") from error
     except (TimeoutError, URLError) as error:
@@ -263,7 +267,7 @@ def main():
         standings_data = fetch_standings(token) if not match_filters else None
         if standings_data is not None:
             season, standings = standings_data
-            scorer_payload = fetch_payload("scorers", {"limit": 10}, token)
+            scorer_payload = fetch_payload("scorers", {"limit": 500}, token)
             if date.fromisoformat(scorer_payload["season"]["startDate"]).year != season:
                 raise ValueError("Football-Data.org returned standings and scorers for different seasons")
             scorers = scorer_payload["scorers"]

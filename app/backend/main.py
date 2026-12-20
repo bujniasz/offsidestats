@@ -21,6 +21,9 @@ class Player(BaseModel):
     name: str
     position: str | None
     team_id: int
+    matches_in_squad: int | None
+    goals: int | None
+    assists: int | None
 
 
 class Scorer(BaseModel):
@@ -124,7 +127,7 @@ def get_teams():
 
 
 @application.get("/standings", response_model=list[Standing])
-def get_standings():
+def get_standings(season: int | None = Query(None, ge=1, le=9999, description="Season start year")):
     with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -133,9 +136,10 @@ def get_standings():
                    s.goal_difference, s.points
             FROM standings AS s
             JOIN teams AS t ON t.id = s.team_id
-            WHERE s.season = (SELECT MAX(season) FROM standings)
+            WHERE s.season = COALESCE(%s, (SELECT MAX(season) FROM standings))
             ORDER BY s.position, s.team_id
-            """
+            """,
+            (season,),
         )
         return cur.fetchall()
 
@@ -182,9 +186,15 @@ def get_team_players(team_id: int):
     with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
-            SELECT player.id, player.name, player.position, team.id AS team_id
+            SELECT player.id, player.name, player.position, team.id AS team_id,
+                   player_matches.matches_in_squad,
+                   scorer.goals, scorer.assists
             FROM teams AS team
             LEFT JOIN players AS player ON player.team_id = team.id
+            LEFT JOIN scorers AS scorer ON scorer.player_id = player.id
+              AND scorer.season = (SELECT MAX(season) FROM standings)
+            LEFT JOIN player_matches_in_squad AS player_matches ON player_matches.player_id = player.id
+              AND player_matches.season = (SELECT MAX(season) FROM standings)
             WHERE team.id = %s
             ORDER BY player.name, player.id
             """,

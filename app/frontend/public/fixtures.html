@@ -6,8 +6,8 @@
     <meta name="description" content="Premier League fixtures and results by season, matchweek or date.">
     <title>Fixtures | OffsideStats</title>
     <script src="/theme.js?v=2"></script>
-    <link rel="stylesheet" href="/styles.css?v=3">
-    <script type="module" src="/fixtures.js"></script>
+    <link rel="stylesheet" href="/styles.css?v=4">
+    <script type="module" src="/fixtures.js?v=4"></script>
   </head>
   <body>
     <a class="skip-link" href="#fixtures-page">Skip to content</a>
@@ -35,6 +35,7 @@
       <div class="fixture-filters panel">
         <div class="fixture-toolbar">
           <label>Season <select id="fixture-season" disabled></select></label>
+          <label class="fixture-team-filter">Club <select id="fixture-team" disabled><option value="">All clubs</option></select></label>
           <div class="fixture-modes" role="group" aria-label="Browse fixtures by">
             <button type="button" data-fixture-mode="matchweek" aria-pressed="true" aria-controls="matchweek-view" disabled>Matchweek</button>
             <button type="button" data-fixture-mode="dates" aria-pressed="false" aria-controls="dates-view" disabled>Dates</button>
@@ -55,6 +56,7 @@
             <span class="calendar-icon" aria-hidden="true"></span>
             <span id="date-range-summary">Choose date range</span>
           </button>
+          <label class="fixture-upcoming-filter"><input id="upcoming-only" type="checkbox" disabled> Upcoming only</label>
         </div>
       </div>
 

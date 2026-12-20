@@ -20,6 +20,19 @@ export function seasonLabel(year) {
   return `${year}/${String(year + 1).slice(-2)}`;
 }
 
+export function setClubName(container, id, name) {
+  const label = name || "To be confirmed";
+  if (id == null) {
+    container.textContent = label;
+    return;
+  }
+  const link = document.createElement("a");
+  link.className = "club-link";
+  link.href = `/teams/${id}`;
+  link.textContent = label;
+  container.replaceChildren(link);
+}
+
 export async function fetchRows(path) {
   const response = await fetch(`/api/${path}`);
   if (!response.ok) {

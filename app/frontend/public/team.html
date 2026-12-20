@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Premier League club squad, form and fixtures.">
+    <title>Club | OffsideStats</title>
+    <script src="/theme.js?v=2"></script>
+    <link rel="stylesheet" href="/styles.css?v=4">
+    <script type="module" src="/team.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#team-page">Skip to content</a>
+    <header class="topbar">
+      <div class="layout topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <span>Offside<span class="brand-accent">Stats</span></span>
+        </a>
+        <div class="header-actions">
+          <nav aria-label="Main navigation"><a class="navigation-link" href="/fixtures">Fixtures</a></nav>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+            Dark mode <span class="theme-switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="team-page" class="layout team-page" tabindex="-1">
+      <a class="back-link" href="/">‹ League table</a>
+      <h1 id="team-name">Club</h1>
+      <p id="team-status" class="notice" role="status">Loading club…</p>
+      <noscript><p class="notice">Enable JavaScript to view the club's squad and fixtures.</p></noscript>
+
+      <div id="team-content" class="dashboard-grid" hidden>
+        <section class="panel" aria-labelledby="squad-title">
+          <header class="panel-heading"><h2 id="squad-title">Squad</h2></header>
+          <p id="squad-status" class="notice" role="status">Loading squad…</p>
+          <div id="squad-table" class="table-scroll" role="region" aria-labelledby="squad-title" tabindex="0" hidden>
+            <table class="squad-table">
+              <thead>
+                <tr>
+                  <th scope="col">Player</th>
+                  <th scope="col">Position</th>
+                  <th scope="col">In squad <abbr class="squad-info" tabindex="0" title="Number of league matches in which the player was included in the matchday squad, including unused substitutes." aria-label="Number of league matches in which the player was included in the matchday squad, including unused substitutes.">ⓘ</abbr></th>
+                  <th scope="col"><abbr title="Goals">G</abbr></th>
+                  <th scope="col"><abbr title="Assists">A</abbr> <abbr class="squad-info" tabindex="0" title="Due to data access limitations, assists are only available for players on the imported goal scorers list. Players without goals are excluded." aria-label="Due to data access limitations, assists are only available for players on the imported goal scorers list. Players without goals are excluded.">ⓘ</abbr></th>
+                </tr>
+              </thead>
+              <tbody id="squad-rows"></tbody>
+            </table>
+            <p class="squad-note">— = unavailable in the imported player data.</p>
+          </div>
+        </section>
+
+        <div class="match-panels">
+          <section class="panel" aria-labelledby="form-title">
+            <header class="panel-heading"><h2 id="form-title">Team form</h2><span id="team-season" class="time-zone" hidden></span></header>
+            <p id="form-status" class="notice" role="status">Loading form…</p>
+            <div id="form-content" class="team-form" hidden>
+              <ul id="form-results" class="form-results" aria-label="Last five league results, oldest first"></ul>
+              <div class="clean-sheets"><span>Clean sheets</span><strong id="clean-sheet-count"></strong></div>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="last-match-title">
+            <header class="panel-heading"><h2 id="last-match-title">Last match</h2></header>
+            <p id="last-match-status" class="notice" role="status">Loading result…</p>
+            <div id="last-match" class="team-match-container" hidden></div>
+          </section>
+          <section class="panel" aria-labelledby="next-match-title">
+            <header class="panel-heading"><h2 id="next-match-title">Next match</h2><span class="time-zone" title="Europe/Warsaw time zone">Warsaw time</span></header>
+            <p id="next-match-status" class="notice" role="status">Loading fixture…</p>
+            <div id="next-match" class="team-match-container" hidden></div>
+            <a id="team-fixtures-link" class="team-fixtures-link" href="/fixtures" hidden>View all upcoming fixtures <span aria-hidden="true">›</span></a>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="layout footer"><p>Data from <a href="https://www.football-data.org/">Football-Data.org</a></p></footer>
+
+    <template id="team-match-template">
+      <div class="match">
+        <div class="match-date"><time></time></div>
+        <div class="match-line">
+          <div class="match-home club-name"></div>
+          <span class="match-score"></span>
+          <div class="match-away club-name"></div>
+        </div>
+      </div>
+    </template>
+  </body>
+</html>

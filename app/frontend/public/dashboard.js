@@ -1,25 +1,25 @@
-import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, timeZone } from "./match-data.js";
+import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, setClubName, timeZone } from "./match-data.js";
 
-const matchLimit = 5;
+const matchLimit = 6;
 const matchDate = new Intl.DateTimeFormat("en-GB", {
   timeZone, weekday: "short", day: "numeric", month: "short",
 });
 
 const matchTemplate = document.querySelector("#match-template");
+const seasonSelect = document.getElementById("season");
+let dashboardRequest = 0;
 
 function showStatus(id, message) {
   const status = document.getElementById(id);
   if (message) {
     status.textContent = message;
-  } else {
-    status.hidden = true;
   }
+  status.hidden = !message;
 }
 
-async function loadStandings() {
-  const standings = await fetchRows("standings");
+function renderStandings(standings) {
   if (standings.length === 0) {
-    showStatus("standings-status", "No standings have been imported yet.");
+    showStatus("standings-status", "No standings have been imported for this season.");
     return;
   }
 
@@ -29,7 +29,7 @@ async function loadStandings() {
     row.insertCell().textContent = team.position;
     const club = row.insertCell();
     club.className = "club-name";
-    club.textContent = team.team_name;
+    setClubName(club, team.team_id, team.team_name);
     row.insertCell().textContent = team.played;
 
     for (const count of [team.won, team.drawn, team.lost]) {
@@ -45,9 +45,6 @@ async function loadStandings() {
     points.textContent = team.points;
   }
 
-  const season = document.querySelector("#season");
-  season.textContent = `Season ${seasonLabel(standings[0].season)}`;
-  season.hidden = false;
   document.querySelector("#standings-table").hidden = false;
   showStatus("standings-status");
 }
@@ -59,8 +56,8 @@ function renderMatch({ match, timestamp }, showResult) {
 
   date.dateTime = match.kickoff_at ?? match.date;
   date.textContent = matchDate.format(timestamp);
-  row.querySelector(".match-home").textContent = match.home_team_name || "To be confirmed";
-  row.querySelector(".match-away").textContent = match.away_team_name || "To be confirmed";
+  setClubName(row.querySelector(".match-home"), match.home_team_id, match.home_team_name);
+  setClubName(row.querySelector(".match-away"), match.away_team_id, match.away_team_name);
 
   if (showResult) {
     score.textContent = match.home_score == null || match.away_score == null
@@ -87,8 +84,8 @@ function renderMatchList(id, matches, showResult, emptyMessage) {
   showStatus(`${id}-status`);
 }
 
-async function loadMatches() {
-  const matches = (await fetchRows("matches"))
+function renderMatches(rows) {
+  const matches = rows
     .map((match) => ({ match, timestamp: Date.parse(match.kickoff_at ?? match.date) }))
     .filter(({ timestamp }) => Number.isFinite(timestamp));
   const now = Date.now();
@@ -105,10 +102,50 @@ async function loadMatches() {
   renderMatchList("fixtures", fixtures, false, "No upcoming fixtures in the imported data.");
 }
 
-loadStandings().catch(() => {
-  showStatus("standings-status", "Could not load standings. Refresh the page to try again.");
-});
-loadMatches().catch(() => {
-  showStatus("results-status", "Could not load results. Refresh the page to try again.");
-  showStatus("fixtures-status", "Could not load fixtures. Refresh the page to try again.");
-});
+function loadDashboard() {
+  const request = ++dashboardRequest;
+  const query = seasonSelect.value ? `?season=${seasonSelect.value}` : "";
+  document.getElementById("standings-rows").replaceChildren();
+  document.getElementById("standings-table").hidden = true;
+  showStatus("standings-status", "Loading standings…");
+  for (const id of ["results", "fixtures"]) {
+    const list = document.getElementById(`${id}-list`);
+    list.replaceChildren();
+    list.hidden = true;
+    showStatus(`${id}-status`, `Loading ${id}…`);
+  }
+
+  fetchRows(`standings${query}`).then((standings) => {
+    if (request === dashboardRequest) {
+      renderStandings(standings);
+    }
+  }).catch(() => {
+    if (request === dashboardRequest) {
+      showStatus("standings-status", "Could not load standings. Refresh the page to try again.");
+    }
+  });
+  fetchRows(`matches${query}`).then((matches) => {
+    if (request === dashboardRequest) {
+      renderMatches(matches);
+    }
+  }).catch(() => {
+    if (request === dashboardRequest) {
+      showStatus("results-status", "Could not load results. Refresh the page to try again.");
+      showStatus("fixtures-status", "Could not load fixtures. Refresh the page to try again.");
+    }
+  });
+}
+
+async function loadSeasons() {
+  try {
+    const seasons = await fetchRows("matches/seasons");
+    seasonSelect.append(...seasons.map((year) => new Option(`Season ${seasonLabel(year)}`, String(year))));
+    seasonSelect.hidden = !seasons.length;
+  } catch {
+    // The dashboard can still request the latest data if the season list is unavailable.
+  }
+  loadDashboard();
+}
+
+seasonSelect.addEventListener("change", loadDashboard);
+loadSeasons();

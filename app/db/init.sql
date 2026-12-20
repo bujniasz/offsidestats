@@ -60,4 +60,12 @@ CREATE TABLE IF NOT EXISTS scorers (
     PRIMARY KEY (season, player_id)
 );
 
+CREATE TABLE IF NOT EXISTS player_matches_in_squad (
+    season INTEGER NOT NULL,
+    player_id INTEGER NOT NULL REFERENCES players(id),
+    matches_in_squad INTEGER NOT NULL CHECK (matches_in_squad >= 0),
+    synced_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (season, player_id)
+);
+
 COMMIT;

@@ -2,7 +2,7 @@
 DEV_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.prod.yml
 
-.PHONY: dev dev-build dev-stop dev-reset dev-backend-shell dev-db-shell sync \
+.PHONY: dev dev-build dev-stop dev-reset dev-backend-shell dev-db-shell sync sync-matches-in-squad \
 	prod prod-build prod-stop prod-db-shell clean
 
 # === DEVELOPMENT ===
@@ -37,6 +37,10 @@ dev-db-shell:
 # and FOOTBALL_DATA_API_KEY is set in the backend container.
 sync:
 	$(DEV_COMPOSE) exec -T backend python -m app.backend.sync_data
+
+# Fill in missing or outdated matchday squad counts after make sync. Use SQUAD_ARGS="--limit 3" for a short test.
+sync-matches-in-squad:
+	$(DEV_COMPOSE) exec -T backend python -u -m app.backend.sync_matches_in_squad $(SQUAD_ARGS)
 
 # === PRODUCTION ===
 

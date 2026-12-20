@@ -6,8 +6,8 @@
     <meta name="description" content="Premier League standings, results and fixtures.">
     <title>Premier League | OffsideStats</title>
     <script src="/theme.js?v=2"></script>
-    <link rel="stylesheet" href="/styles.css?v=3">
-    <script type="module" src="/dashboard.js?v=3"></script>
+    <link rel="stylesheet" href="/styles.css?v=4">
+    <script type="module" src="/dashboard.js?v=4"></script>
   </head>
   <body>
     <a class="skip-link" href="#dashboard">Skip to content</a>
@@ -29,14 +29,14 @@
     <main id="dashboard" class="layout" tabindex="-1">
       <section class="hero" aria-labelledby="page-title">
         <div class="hero-content">
-          <p id="season" class="season" hidden></p>
+          <select id="season" class="season" aria-label="Choose season" hidden></select>
           <h1 id="page-title">Premier<br>League</h1>
         </div>
       </section>
 
       <noscript><p class="notice">Enable JavaScript to view Premier League data.</p></noscript>
 
-      <div class="dashboard-grid">
+      <div class="dashboard-grid home-grid">
         <section id="standings" class="panel" aria-labelledby="standings-title">
           <header class="panel-heading">
             <h2 id="standings-title">League table</h2>
