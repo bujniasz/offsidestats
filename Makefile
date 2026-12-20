@@ -25,7 +25,7 @@ dev-stop:
 dev-reset:
 	$(DEV_COMPOSE) down -v
 
-# Open Bash in a temporary backend container. Use when dev is stopped and port 8001 is free.
+# Open Bash in a temporary backend container. Use when dev is stopped and port 8000 is free.
 dev-backend-shell:
 	$(DEV_COMPOSE) run --rm --service-ports backend bash
 
@@ -45,7 +45,7 @@ sync-matches-in-squad:
 # === PRODUCTION ===
 
 # Start prod in the background. Use with an initialized external database volume
-# and ports 8000 and 8001 free.
+# and ports 80 and 8000 free.
 prod:
 	$(PROD_COMPOSE) up -d
 

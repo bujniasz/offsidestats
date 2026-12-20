@@ -6,13 +6,13 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
 
 - **Premier League dashboard** (`app/frontend/`)
   - League table, six latest results and six upcoming matches for the selected season, with 12-hour kickoff times in `Europe/Warsaw`.
-  - [Fixtures](http://localhost:8000/fixtures) opens on the current matchweek. Use the arrows or week dropdown to browse, or pick a Warsaw date range in a single calendar.
+  - [Fixtures](http://localhost/fixtures) opens on the current matchweek. Use the arrows or week dropdown to browse, or pick a Warsaw date range in a single calendar.
   - Click a club in the table or fixtures to see its squad, form, team clean sheets and last/next match. Club and upcoming-status filters are available on Fixtures.
-  - [Stats](http://localhost:8000/stats) displays the top five scorers, assisters among imported goal scorers, and clubs by clean sheets, including any ties at fifth place.
-  - [About](http://localhost:8000/about) contains sections for the author and project, with a table of contents generated from headings in `app/frontend/public/about.html`.
+  - [Stats](http://localhost/stats) displays the top five scorers, assisters among imported goal scorers, and clubs by clean sheets, including any ties at fifth place.
+  - [About](http://localhost/about) contains sections for the author and project, with a table of contents generated from headings in `app/frontend/public/about.html`.
   - Every page displays the timestamp of the last successful full league import when available.
   - English interface with light and dark themes. The dashboard follows the system theme until a preference is saved.
-  - Nginx serves the page at [localhost:8000](http://localhost:8000/) and forwards `/api/` requests to FastAPI.
+  - Nginx serves the page at [localhost](http://localhost/) and forwards `/api/` requests to FastAPI.
 - **FastAPI backend** (`app/backend/main.py`)
   - REST API endpoints:
     - `/matches` → lists imported matches with matchweek numbers, team names, kickoff times, statuses and scores. Filters `season`, `matchday`, `date` (UTC) and `team_id` can be combined.
@@ -24,7 +24,7 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
     - `/standings` → returns the overall Premier League table, ordered by position. Optional `season` filter defaults to the latest imported standings.
     - `/scorers` → returns the imported season's top scorers. `limit` accepts 1–10 and defaults to 10.
     - `/stats` → returns the three league rankings with ties, using the selected or latest season. Clean sheets are counted from completed matches.
-  - Interactive API documentation is available at [localhost:8001/docs](http://localhost:8001/docs).
+  - Interactive API documentation is available at [localhost:8000/docs](http://localhost:8000/docs).
 - **Football data provided by the [Football-Data.org API](https://www.football-data.org/)**
   - `app/backend/sync_data.py` imports Premier League teams, matches, standings, squads and top scorers into PostgreSQL.
   - `app/backend/sync_matches_in_squad.py` fills in matchday squad counts for current squad members, including matches spent on the bench without playing.
@@ -82,6 +82,9 @@ before starting the renamed backend. The dev database volume is preserved.
 docker compose --env-file .env -f docker/compose/docker-compose.dev.yml down --remove-orphans
 ```
 
+If updating from the previous frontend port 8000 and backend port 8001,
+run `make dev-stop` before starting with the new port mappings.
+
 ```bash
 make dev-build
 ```
@@ -91,7 +94,7 @@ start the services in the background.
 
 Development runs as the `offsidestats-dev` Compose project with the
 `offsidestats-frontend-dev`, `offsidestats-backend-dev` and `offsidestats-db-dev`
-containers. Open [the dashboard](http://localhost:8000/) or [Swagger](http://localhost:8001/docs).
+containers. Open [the dashboard](http://localhost/) or [Swagger](http://localhost:8000/docs).
 Docker creates the `offsidestats_dev_db_data` volume on first use. PostgreSQL
 runs `init.sql` on the empty volume to create the full schema.
 
@@ -113,9 +116,9 @@ starting year to import an earlier season available to your API plan.
 
 ```bash
 make sync
-curl -fsS 'http://localhost:8000/api/standings'
-curl -fsS 'http://localhost:8000/api/teams/1/players'
-curl -fsS 'http://localhost:8000/api/scorers?limit=5'
+curl -fsS 'http://localhost/api/standings'
+curl -fsS 'http://localhost/api/teams/1/players'
+curl -fsS 'http://localhost/api/scorers?limit=5'
 ```
 
 #### Import matchday squad counts
@@ -157,9 +160,9 @@ You can also find a team's local `id` through the API and use it to filter
 matches where the team played at home or away. Match dates use UTC.
 
 ```bash
-curl -fsS 'http://localhost:8000/api/teams'
-curl -fsS 'http://localhost:8000/api/matches?team_id=1&date=2026-11-21'
-curl -fsS 'http://localhost:8000/api/matches?season=2026&matchday=23'
+curl -fsS 'http://localhost/api/teams'
+curl -fsS 'http://localhost/api/matches?team_id=1&date=2026-11-21'
+curl -fsS 'http://localhost/api/matches?season=2026&matchday=23'
 ```
 
 Use `make dev-backend-shell` for a shell in a one-off backend container and
