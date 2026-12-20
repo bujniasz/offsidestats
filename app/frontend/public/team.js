@@ -1,4 +1,4 @@
-import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, setClubName, timeZone } from "./match-data.js";
+import { fetchLastSynced, fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, setClubName, setLastSynced, timeZone } from "./match-data.js";
 
 const teamId = Number(window.location.pathname.match(/^\/teams\/(\d+)\/?$/)?.[1]);
 const teamName = document.getElementById("team-name");
@@ -169,6 +169,8 @@ async function loadTeam() {
     }),
   ]);
 }
+
+fetchLastSynced().then((timestamp) => setLastSynced(document.getElementById("last-synced"), timestamp));
 
 loadTeam().catch(() => {
   teamStatus.textContent = "Could not load this club. Refresh the page to try again.";

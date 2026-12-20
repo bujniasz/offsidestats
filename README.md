@@ -5,9 +5,11 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
 ## Features (Current State)
 
 - **Premier League dashboard** (`app/frontend/`)
-  - League table, six latest results and six upcoming matches for the selected season, with kickoff times in `Europe/Warsaw`.
+  - League table, six latest results and six upcoming matches for the selected season, with 12-hour kickoff times in `Europe/Warsaw`.
   - [Fixtures](http://localhost:8000/fixtures) opens on the current matchweek. Use the arrows or week dropdown to browse, or pick a Warsaw date range in a single calendar.
   - Click a club in the table or fixtures to see its squad, form, team clean sheets and last/next match. Club and upcoming-status filters are available on Fixtures.
+  - [Stats](http://localhost:8000/stats) displays the top five scorers, assisters among imported goal scorers, and clubs by clean sheets, including any ties at fifth place.
+  - The dashboard and Stats display the timestamp of the last successful full league import.
   - English interface with light and dark themes. The dashboard follows the system theme until a preference is saved.
   - Nginx serves the page at [localhost:8000](http://localhost:8000/) and forwards `/api/` requests to FastAPI.
 - **FastAPI backend** (`app/backend/main.py`)
@@ -20,6 +22,7 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
     - `/teams/{team_id}/players` → returns the current squad by local team ID, with goals and assists from scorer data and matchday squad counts from the optional player sync
     - `/standings` → returns the overall Premier League table, ordered by position. Optional `season` filter defaults to the latest imported standings.
     - `/scorers` → returns the imported season's top scorers. `limit` accepts 1–10 and defaults to 10.
+    - `/stats` → returns the three league rankings with ties, using the selected or latest season. Clean sheets are counted from completed matches.
   - Interactive API documentation is available at [localhost:8001/docs](http://localhost:8001/docs).
 - **Football data provided by the [Football-Data.org API](https://www.football-data.org/)**
   - `app/backend/sync_data.py` imports Premier League teams, matches, standings, squads and top scorers into PostgreSQL.

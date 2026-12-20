@@ -1,7 +1,8 @@
-import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, setClubName, timeZone } from "./match-data.js";
+import { fetchLastSynced, fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, setClubName, setLastSynced, timeZone } from "./match-data.js";
 import { createDateRangePicker } from "./date-range-picker.js";
 
 const seasonSelect = document.getElementById("fixture-season");
+const lastSynced = document.getElementById("last-synced");
 const teamSelect = document.getElementById("fixture-team");
 const upcomingOnly = document.getElementById("upcoming-only");
 const params = new URLSearchParams(window.location.search);
@@ -168,6 +169,12 @@ function renderFixtures() {
 
 async function loadSeason() {
   const request = ++seasonRequest;
+  lastSynced.hidden = true;
+  fetchLastSynced(seasonSelect.value).then((timestamp) => {
+    if (request === seasonRequest) {
+      setLastSynced(lastSynced, timestamp);
+    }
+  });
   matchweeks = [];
   weekIndex = -1;
   currentWeek = null;

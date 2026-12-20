@@ -6,8 +6,8 @@
     <meta name="description" content="Premier League standings, results and fixtures.">
     <title>Premier League | OffsideStats</title>
     <script src="/theme.js?v=2"></script>
-    <link rel="stylesheet" href="/styles.css?v=4">
-    <script type="module" src="/dashboard.js?v=4"></script>
+    <link rel="stylesheet" href="/styles.css?v=5">
+    <script type="module" src="/dashboard.js?v=5"></script>
   </head>
   <body>
     <a class="skip-link" href="#dashboard">Skip to content</a>
@@ -18,7 +18,10 @@
           <span>Offside<span class="brand-accent">Stats</span></span>
         </a>
         <div class="header-actions">
-          <nav aria-label="Main navigation"><a class="navigation-link" href="/fixtures">Fixtures</a></nav>
+          <nav aria-label="Main navigation">
+            <a class="navigation-link" href="/fixtures">Fixtures</a>
+            <a class="navigation-link" href="/stats">Stats</a>
+          </nav>
           <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
             Dark mode <span class="theme-switch" aria-hidden="true"></span>
           </button>
@@ -82,8 +85,9 @@
       </div>
     </main>
 
-    <footer class="layout footer">
+    <footer class="layout footer footer-with-sync">
       <p>Data from <a href="https://www.football-data.org/">Football-Data.org</a></p>
+      <p id="last-synced" class="last-synced" hidden>Last synced <time></time> <span>· Warsaw time</span></p>
     </footer>
 
     <template id="match-template">

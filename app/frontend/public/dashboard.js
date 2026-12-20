@@ -1,4 +1,4 @@
-import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, setClubName, timeZone } from "./match-data.js";
+import { fetchRows, isUpcomingMatch, kickoffTime, matchDay, seasonLabel, setClubName, setLastSynced, timeZone } from "./match-data.js";
 
 const matchLimit = 6;
 const matchDate = new Intl.DateTimeFormat("en-GB", {
@@ -7,6 +7,7 @@ const matchDate = new Intl.DateTimeFormat("en-GB", {
 
 const matchTemplate = document.querySelector("#match-template");
 const seasonSelect = document.getElementById("season");
+const lastSynced = document.getElementById("last-synced");
 let dashboardRequest = 0;
 
 function showStatus(id, message) {
@@ -46,6 +47,7 @@ function renderStandings(standings) {
   }
 
   document.querySelector("#standings-table").hidden = false;
+  setLastSynced(lastSynced, standings[0].synced_at);
   showStatus("standings-status");
 }
 
@@ -104,6 +106,7 @@ function renderMatches(rows) {
 
 function loadDashboard() {
   const request = ++dashboardRequest;
+  lastSynced.hidden = true;
   const query = seasonSelect.value ? `?season=${seasonSelect.value}` : "";
   document.getElementById("standings-rows").replaceChildren();
   document.getElementById("standings-table").hidden = true;

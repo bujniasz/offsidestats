@@ -69,6 +69,26 @@ class Standing(BaseModel):
     goals_against: int
     goal_difference: int
     points: int
+    synced_at: dt.datetime
+
+
+class RankedScorer(Scorer):
+    rank: int
+
+
+class TeamCleanSheets(BaseModel):
+    rank: int
+    team_id: int
+    team_name: str
+    clean_sheets: int
+
+
+class LeagueStats(BaseModel):
+    season: int | None
+    last_synced_at: dt.datetime | None
+    top_scorers: list[RankedScorer]
+    top_assists: list[RankedScorer]
+    team_clean_sheets: list[TeamCleanSheets]
 
 
 def read_matches(match_date=None, team_id=None, *, season=None, matchday=None, today_only=False):
@@ -133,7 +153,7 @@ def get_standings(season: int | None = Query(None, ge=1, le=9999, description="S
             """
             SELECT s.season, s.position, s.team_id, t.name AS team_name,
                    s.played, s.won, s.drawn, s.lost, s.goals_for, s.goals_against,
-                   s.goal_difference, s.points
+                   s.goal_difference, s.points, s.synced_at
             FROM standings AS s
             JOIN teams AS t ON t.id = s.team_id
             WHERE s.season = COALESCE(%s, (SELECT MAX(season) FROM standings))
@@ -144,22 +164,80 @@ def get_standings(season: int | None = Query(None, ge=1, le=9999, description="S
         return cur.fetchall()
 
 
+def read_scorers(cursor, season=None, limit=None):
+    cursor.execute(
+        """
+        SELECT s.season, s.position, s.player_id, p.name AS player_name,
+               s.team_id, s.team_name, s.goals, s.assists, s.played_matches
+        FROM scorers AS s
+        JOIN players AS p ON p.id = s.player_id
+        WHERE s.season = COALESCE(%s, (SELECT MAX(season) FROM standings))
+        ORDER BY s.position
+        LIMIT %s
+        """,
+        (season, limit),
+    )
+    return cursor.fetchall()
+
+
 @application.get("/scorers", response_model=list[Scorer])
 def get_scorers(limit: int = Query(10, ge=1, le=10)):
     with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        return read_scorers(cur, limit=limit)
+
+
+def top_with_ties(rows, field):
+    ordered = sorted((row for row in rows if row[field] is not None), key=lambda row: row[field], reverse=True)
+    ranked = []
+    for index, row in enumerate(ordered, start=1):
+        rank = ranked[-1]["rank"] if ranked and row[field] == ranked[-1][field] else index
+        if rank > 5:
+            break
+        ranked.append(dict(row, rank=rank))
+    return ranked
+
+
+@application.get("/stats", response_model=LeagueStats)
+def get_league_stats(season: int | None = Query(None, ge=1, le=9999, description="Season start year")):
+    with closing(get_connection()) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        conn.set_session(isolation_level="REPEATABLE READ", readonly=True)
+        if season is None:
+            cur.execute("SELECT COALESCE(MAX(season), (SELECT MAX(season) FROM standings)) AS season FROM matches")
+            season = cur.fetchone()["season"]
+
+        scorers = read_scorers(cur, season=season)
         cur.execute(
             """
-            SELECT s.season, s.position, s.player_id, p.name AS player_name,
-                   s.team_id, s.team_name, s.goals, s.assists, s.played_matches
-            FROM scorers AS s
-            JOIN players AS p ON p.id = s.player_id
-            WHERE s.season = (SELECT MAX(season) FROM standings)
-            ORDER BY s.position
-            LIMIT %s
+            WITH completed AS (
+                SELECT home_team_id, away_team_id, home_score, away_score
+                FROM matches
+                WHERE season = %s AND status = 'FINISHED'
+                  AND home_score IS NOT NULL AND away_score IS NOT NULL
+            ), team_results AS (
+                SELECT home_team_id AS team_id, away_score AS conceded FROM completed
+                UNION ALL
+                SELECT away_team_id AS team_id, home_score AS conceded FROM completed
+            )
+            SELECT t.id AS team_id, t.name AS team_name,
+                   COUNT(*) FILTER (WHERE team_results.conceded = 0) AS clean_sheets
+            FROM team_results
+            JOIN teams AS t ON t.id = team_results.team_id
+            GROUP BY t.id, t.name
+            ORDER BY t.name, t.id
             """,
-            (limit,),
+            (season,),
         )
-        return cur.fetchall()
+        clean_sheets = cur.fetchall()
+        cur.execute("SELECT MAX(synced_at) AS last_synced_at FROM standings WHERE season = %s", (season,))
+        last_synced_at = cur.fetchone()["last_synced_at"]
+
+    return {
+        "season": season,
+        "last_synced_at": last_synced_at,
+        "top_scorers": top_with_ties([row for row in scorers if row["goals"] > 0], "goals"),
+        "top_assists": top_with_ties([row for row in scorers if (row["assists"] or 0) > 0], "assists"),
+        "team_clean_sheets": top_with_ties(clean_sheets, "clean_sheets"),
+    }
 
 
 @application.get("/teams/{team_id}", response_model=Team)
