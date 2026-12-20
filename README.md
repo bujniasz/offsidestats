@@ -9,7 +9,8 @@ OffsideStats is a Premier League dashboard backed by FastAPI and PostgreSQL.
   - [Fixtures](http://localhost:8000/fixtures) opens on the current matchweek. Use the arrows or week dropdown to browse, or pick a Warsaw date range in a single calendar.
   - Click a club in the table or fixtures to see its squad, form, team clean sheets and last/next match. Club and upcoming-status filters are available on Fixtures.
   - [Stats](http://localhost:8000/stats) displays the top five scorers, assisters among imported goal scorers, and clubs by clean sheets, including any ties at fifth place.
-  - The dashboard and Stats display the timestamp of the last successful full league import.
+  - [About](http://localhost:8000/about) contains sections for the author and project, with a table of contents generated from headings in `app/frontend/public/about.html`.
+  - Every page displays the timestamp of the last successful full league import when available.
   - English interface with light and dark themes. The dashboard follows the system theme until a preference is saved.
   - Nginx serves the page at [localhost:8000](http://localhost:8000/) and forwards `/api/` requests to FastAPI.
 - **FastAPI backend** (`app/backend/main.py`)
