@@ -250,10 +250,11 @@ the deployment from the repository root:
 ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
 ```
 
-The playbook checks out `feat/ansible-local-deployment` from GitHub into
+The playbook checks out `main` from GitHub into
 `/opt/offsidestats`, copies the local `.env` with permissions `0600` and starts
 the development Compose stack. Push application changes before deploying.
-To select another branch, pass `-e git_ref=main` or set the desired Git ref.
+To test a different branch, pass `-e git_ref=your-branch` to `ansible-playbook`.
+The selected branch must publish the frontend on port 80 for the VM checks to pass.
 
 The first deployment imports Premier League data when the standings are empty.
 Later runs reuse the VM's database volume. Keep the same database credentials

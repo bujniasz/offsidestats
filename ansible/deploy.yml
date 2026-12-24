@@ -4,7 +4,7 @@
   gather_facts: false
   vars:
     project_dir: /opt/offsidestats
-    git_ref: feat/ansible-local-deployment
+    git_ref: main
     compose: docker compose --env-file .env -f docker/compose/docker-compose.dev.yml
 
   tasks:
