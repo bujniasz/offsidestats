@@ -183,6 +183,85 @@ are planned separately.
 docker compose --env-file .env -f docker/compose/docker-compose.prod.yml up --build -d
 ```
 
+### Provision and deploy to a local virtual machine with Ansible
+
+Prepare an Ubuntu Server 24.04 VM with network access and SSH key authentication.
+Install Ansible on the control machine, then create the local inventory:
+
+```bash
+test -e ansible/inventory.ini || cp ansible/inventory.ini.example ansible/inventory.ini
+```
+
+Set the VM address, SSH user and private key path in `ansible/inventory.ini`.
+The local inventory is excluded from Git.
+
+#### Manage the VM from the laptop
+
+The Make targets use the `qemu:///system` libvirt connection, the `default`
+network and the `images` storage pool at `/var/lib/libvirt/images`. Install
+Ansible, `virsh`, `virt-install`, `qemu-img`, OpenSSH and `curl` on the laptop.
+Set up `.env` as described above. For a fresh VM, keep the Ubuntu 24.04 cloud
+image at `~/vm-images/ubuntu-24.04-server-cloudimg-amd64.img` and the public
+key next to the private key in the inventory, with a `.pub` suffix.
+
+Run these commands from the repository root:
+
+| Command | Effect |
+| --- | --- |
+| `make vm-list` | Lists active VMs on the system libvirt connection. |
+| `make vm-up` | Creates or starts the VM, runs `site.yml` and checks [offsidestats.test](http://offsidestats.test/). |
+| `make vm-down` | Shuts down the VM gracefully and keeps its disk and database. |
+| `make vm-reset` | **Deletes the VM and its disk, including all database data**, after you type `offsidestats` to confirm. |
+
+`vm-up` reserves the inventory IP in libvirt DHCP and adds the hostname to
+`/etc/hosts` with `sudo` if missing. After a reset, the next `vm-up` builds a
+fresh 20 GiB disk, provisions the server and imports the current league data.
+The optional player squad sync is separate. A reset also clears the old SSH
+host key for the VM IP because the new system generates its own key.
+
+#### Run the playbooks directly
+
+With the VM running, run both playbooks in order:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/site.yml
+```
+
+The playbook waits up to 120 seconds for SSH and Python, runs `provision.yml`
+and then runs `deploy.yml`. For application updates, run only `deploy.yml`.
+
+To check connectivity or provision the server separately:
+
+```bash
+ansible -i ansible/inventory.ini offsidestats -m ping
+ansible-playbook -i ansible/inventory.ini ansible/provision.yml
+```
+
+The provisioning playbook installs Git, Docker Engine and the Docker Compose
+plugin on the VM, starts Docker and grants the SSH user Docker access. It can
+be run again to ensure the server is configured.
+
+### Deploy OffsideStats to the VM
+
+After provisioning, configure `.env` on the laptop as described above and run
+the deployment from the repository root:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
+```
+
+The playbook checks out `feat/ansible-local-deployment` from GitHub into
+`/opt/offsidestats`, copies the local `.env` with permissions `0600` and starts
+the development Compose stack. Push application changes before deploying.
+To select another branch, pass `-e git_ref=main` or set the desired Git ref.
+
+The first deployment imports Premier League data when the standings are empty.
+Later runs reuse the VM's database volume. Keep the same database credentials
+in `.env` for that volume. To refresh existing data, run the league sync separately.
+
+Open `http://<VM-IP>/` from the laptop using the address in the inventory.
+For a local hostname, map that IP to `offsidestats.test` in the laptop's `/etc/hosts`.
+
 ## Roadmap
 - Schedule the Football-Data.org sync
 - Expand API endpoints

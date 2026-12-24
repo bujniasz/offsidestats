@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 .env
 plan.md
+ansible/inventory.ini

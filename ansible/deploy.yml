@@ -1,0 +1,57 @@
+---
+- name: Deploy OffsideStats to the local VM
+  hosts: offsidestats
+  gather_facts: false
+  vars:
+    project_dir: /opt/offsidestats
+    git_ref: feat/ansible-local-deployment
+    compose: docker compose --env-file .env -f docker/compose/docker-compose.dev.yml
+
+  tasks:
+    - name: Wait for SSH and Python on the VM
+      ansible.builtin.wait_for_connection:
+        timeout: 120
+
+    - name: Prepare the project directory
+      become: true
+      ansible.builtin.file:
+        path: "{{ project_dir }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        mode: "0755"
+
+    - name: Check out OffsideStats
+      ansible.builtin.git:
+        repo: https://github.com/bujniasz/offsidestats.git
+        dest: "{{ project_dir }}"
+        version: "{{ git_ref }}"
+      register: checkout
+
+    - name: Copy the local environment file to the VM
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../.env"
+        dest: "{{ project_dir }}/.env"
+        mode: "0600"
+      no_log: true
+
+    - name: Start the containers and rebuild images when the code changes
+      ansible.builtin.command:
+        chdir: "{{ project_dir }}"
+        cmd: "{{ compose }} up -d {{ '--build' if checkout.changed else '' }}"
+      register: compose_up
+      changed_when: checkout.changed or 'Started' in compose_up.stderr or 'Created' in compose_up.stderr or 'Recreated' in compose_up.stderr
+
+    - name: Wait for the API and PostgreSQL through Nginx
+      ansible.builtin.uri:
+        url: http://127.0.0.1/api/standings
+        use_proxy: false
+      register: standings
+      until: standings.status == 200
+      retries: 30
+      delay: 2
+
+    - name: Import Premier League data if the standings are empty
+      ansible.builtin.command:
+        chdir: "{{ project_dir }}"
+        cmd: "{{ compose }} exec -T backend python -m app.backend.sync_data"
+      when: standings.json | length == 0
