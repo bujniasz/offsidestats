@@ -2,8 +2,26 @@
 DEV_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env -f docker/compose/docker-compose.prod.yml
 
-.PHONY: dev dev-build dev-stop dev-reset dev-backend-shell dev-db-shell sync sync-matches-in-squad \
+.PHONY: vm-list vm-up vm-down vm-reset dev dev-build dev-stop dev-reset dev-backend-shell dev-db-shell sync sync-matches-in-squad \
 	prod prod-build prod-stop prod-db-shell clean
+
+# === LOCAL VIRTUAL MACHINE ===
+
+# List active system VMs. Use after vm-up or vm-down to check their state.
+vm-list:
+	@virsh -c qemu:///system list
+
+# Create or start the VM, provision it and deploy OffsideStats at offsidestats.test.
+vm-up:
+	python3 scripts/vm.py up
+
+# Shut down the VM gracefully and keep its disk, containers and database.
+vm-down:
+	python3 scripts/vm.py down
+
+# Delete the VM and its disk, including the database, after confirmation.
+vm-reset:
+	python3 scripts/vm.py reset
 
 # === DEVELOPMENT ===
 
@@ -25,7 +43,7 @@ dev-stop:
 dev-reset:
 	$(DEV_COMPOSE) down -v
 
-# Open Bash in a temporary backend container. Use when dev is stopped and port 8001 is free.
+# Open Bash in a temporary backend container. Use when dev is stopped and port 8000 is free.
 dev-backend-shell:
 	$(DEV_COMPOSE) run --rm --service-ports backend bash
 
@@ -45,7 +63,7 @@ sync-matches-in-squad:
 # === PRODUCTION ===
 
 # Start prod in the background. Use with an initialized external database volume
-# and ports 8000 and 8001 free.
+# and ports 80 and 8000 free.
 prod:
 	$(PROD_COMPOSE) up -d
 
